@@ -21,13 +21,13 @@ Replace `src/sensor.c` with your sensor.
 Without hardware, in the workspace of the [quick start](../../README.md):
 
 ```
-courier-zephyr-sdk/scripts/demo.sh telemetry
+courier-zephyr/scripts/demo.sh telemetry
 ```
 
 nRF54L15 DK (built, not run on hardware):
 
 ```
-west build -b nrf54l15dk/nrf54l15/cpuapp courier-zephyr-sdk/samples/telemetry
+west build -b nrf54l15dk/nrf54l15/cpuapp courier-zephyr/samples/telemetry
 ```
 
 Then provision the device: [docs/provisioning.md](../../docs/provisioning.md).

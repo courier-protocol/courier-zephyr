@@ -119,8 +119,8 @@ def main(elf, peer_exe):
                 qemu.send(f"trust {author}")
             else:
                 print(f"device: {line}")
-                if line.endswith("image 5: trial boot"):
-                    # The image is complete and checked. The device resets after 3 s.
+                if line == "@install 5 1":
+                    # The image is complete and checked.
                     once("image", (qemu, "measure image"))
     finally:
         for p in (peer, qemu):

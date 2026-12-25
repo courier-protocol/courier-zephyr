@@ -28,28 +28,28 @@ The device code is in Rust, so Rust also needs the target of the chip:
 
 ```
 rustup target add thumbv8m.main-none-eabihf
-west build -b nrf54l15dk/nrf54l15/cpuapp courier-zephyr-sdk/samples/hello
+west build -b nrf54l15dk/nrf54l15/cpuapp courier-zephyr/samples/hello
 ```
 
 ## Your own application
 
 The easiest start is a copy of `samples/hello`. An application needs three
-things: the SDK, the Rust core of Courier and some options.
+things: the library, the Rust core of Courier and some options.
 
-### The SDK
+### The library
 
 Give the address of this repository to west in the manifest of the application:
 
 ```yaml
 manifest:
   projects:
-    - name: courier-zephyr-sdk
-      url: https://codeberg.org/fschuette/courier-zephyr-sdk
+    - name: courier-zephyr
+      url: https://codeberg.org/fschuette/courier-zephyr
       revision: <commit>
       import: true
 ```
 
-`import: true` also loads the Zephyr revision with which the SDK is tested. If
+`import: true` also loads the Zephyr revision with which the library is tested. If
 the manifest has its own `zephyr` project, west uses that one.
 
 You can also work without an entry in the manifest. Then pass the path to the
@@ -57,11 +57,12 @@ build: `-DZEPHYR_EXTRA_MODULES=<path to this repository>`.
 
 ### The Rust core
 
-The core is not part of the SDK. The build looks for it in this order:
+The core is not part of the library. The build looks for it in this order:
 
 1. the CMake variable `COURIER_CORE_DIR`
 2. the environment variable `COURIER_CORE_DIR`
-3. the directory `courier` beside the SDK
+3. the directory `courier` beside the library. The import of this repository
+   loads it there.
 
 Use the environment variable if you build the bootloader together with the
 application. Zephyr has the tool sysbuild for this. It gives a CMake variable to
@@ -138,15 +139,16 @@ stack size. Last, restart the device. It must show `client ready` without a new
 provisioning, and this proves that the partition keeps its data.
 
 [Porting](porting.md) has all requirements in a short form, also for the firmware
-update. For a Thingy:53 the sample [dovecave](../samples/dovecave) has a
-configuration that ran on this board.
+update. For a Thingy:53 the sample `dovecave` of the
+[Dovecave SDK](../../dovecave-zephyr-sdk/README.md) has a configuration that ran
+on this board.
 
 ## Problems
 
 | Symptom | Cause |
 |---------|-------|
 | `the Rust core is not in ...` | The build does not find the courier repository with its Rust code. Look for `crates/courier-zephyr` in it, and set `COURIER_CORE_DIR`. |
-| `is loaded as a Zephyr module too` | The manifest or `ZEPHYR_EXTRA_MODULES` contains the courier repository, which has an older copy of the module. Remove the entry. |
+| Two modules define the option `COURIER` | The courier repository is older than 2026-12-25. Before this date it contained a copy of this module. Update it. |
 | `No such container` or `is not running` | The container of the quick start ended. Start it with `scripts/container.sh`. |
 | State stays `connecting` | No gateway is near, or the server does not know the credential of the device |
 | `use the same partition` | The settings of Zephyr and Courier share a partition. See [Another board](#another-board). |

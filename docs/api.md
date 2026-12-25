@@ -12,8 +12,8 @@ This page is the overview.
 | `courier_client_state_name(state)` | Name for a log line |
 | `courier_client_wait_ready(timeout)` | Blocks until `READY` |
 
-`struct courier_client_config` has the callback `state_changed`, its `user_data`
-and, with firmware update, `self_test`.
+`struct courier_client_config` has the callback `state_changed` and its
+`user_data`.
 
 `courier_client_start()` calls `bt_enable()` only if Bluetooth is not ready. An
 application with other Bluetooth functions or with `CONFIG_BT_SETTINGS` starts the
@@ -64,35 +64,25 @@ records of the application, up to 512 bytes. They may be called from a handler. 
 setting is then stored before the server gets the confirmation. The records
 are not encrypted.
 
-## Diagnostics
-
-With `CONFIG_COURIER_DIAGNOSTICS=y` the device sends a report after a crash. The
-application calls nothing for it. `courier/diagnostics.h` has these functions:
-
-| Function | Task |
-|----------|------|
-| `courier_diagnostics_enable(on)` | Switch for the user of the device, stored |
-| `courier_diagnostics_status(out)` | Waiting messages, crashes without a report |
-| `courier_diagnostics_log_send()` | Sends the last log lines without a crash |
-| `courier_diagnostics_capture(reason, esf)` | For a fatal error handler of the application |
-
-Content, options and limits: [diagnostics](diagnostics.md).
-
 ## Threads and callbacks
 
 - Handlers and callbacks run in the Courier thread. They return within a few
   milliseconds. Longer work belongs in a work queue.
 - In a callback the send functions return `-EBUSY`. `courier_client_state()`,
   `courier_respond()` and `courier_data_*()` work.
-- `self_test` runs in the thread that called `courier_client_start()`.
 - Do not call the API from an interrupt or from the system work queue.
 
 ## Complete interface
 
 `courier/courier.h` is the layer below: several bindings, claim, provisioning
-from C, state of the update. With `CONFIG_COURIER_CLIENT=n` an application uses it
+from C. With `CONFIG_COURIER_CLIENT=n` an application uses it
 alone. Provisioning, record and status functions work with both. Do not call
 `courier_start()` in an application that uses the client.
+
+## For a library on top
+
+`courier/extension.h` and `courier/firmware.h` are for a device management, not for
+an application. [Extending](extending.md) describes them.
 
 ## Kconfig
 
@@ -102,7 +92,6 @@ alone. Provisioning, record and status functions work with both. Do not call
 | `CONFIG_COURIER_CLIENT` | y | `client.h` |
 | `CONFIG_COURIER_CLIENT_RESET_ON_START_FAILURE` | y with update | Reset 10 s after a failed start |
 | `CONFIG_COURIER_SHELL` | y with shell | Commands `courier ...` |
-| `CONFIG_COURIER_FW_UPDATE` | n | [Firmware update](firmware-update.md) |
-| `CONFIG_COURIER_DIAGNOSTICS` | n | [Crash reports](diagnostics.md) |
-| `CONFIG_COURIER_DIAGNOSTICS_LOG` | n | Last log lines in the report |
+| `CONFIG_COURIER_EXTENSION` | n | `extension.h`. A library on top selects it. |
+| `CONFIG_COURIER_FW_UPDATE` | n | Verification of firmware updates, `firmware.h`. A library on top selects it. |
 | `CONFIG_COURIER_THREAD_STACK_SIZE` | 28672, 32768 with update | Measured in QEMU, see `Kconfig` |

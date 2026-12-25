@@ -11,6 +11,12 @@
 
 #include <courier/courier.h>
 #include <courier/courier_rs.h>
+#ifdef CONFIG_COURIER_EXTENSION
+#include <courier/extension.h>
+#endif
+#ifdef CONFIG_COURIER_FW_UPDATE
+#include <courier/firmware.h>
+#endif
 
 #include "internal.h"
 
@@ -202,8 +208,12 @@ static void run(void *a, void *b, void *c)
 		if (courier_rs_next_deadline(&deadline) == 1) {
 			next = (int64_t)MIN(deadline, (uint64_t)INT64_MAX);
 		}
-#ifdef CONFIG_COURIER_FW_UPDATE
-		next = MIN(next, courier_ota_poll());
+#ifdef CONFIG_COURIER_EXTENSION
+		STRUCT_SECTION_FOREACH(courier_extension, x) {
+			if (x->poll != NULL) {
+				next = MIN(next, x->poll());
+			}
+		}
 #endif
 		(void)k_sem_take(&wake, next == INT64_MAX
 						? K_FOREVER
@@ -454,47 +464,34 @@ int courier_claim_action(void)
 	return 0;
 }
 
+/* --- Extensions ------------------------------------------------------------------------------ */
+
+#ifdef CONFIG_COURIER_EXTENSION
+int courier_extension_call(int (*fn)(void *arg), void *arg)
+{
+	return courier_internal_call(fn, arg);
+}
+
+int courier_extension_random(uint8_t *buf, size_t len)
+{
+	return courier_port_random(buf, len);
+}
+#endif
+
 #ifdef CONFIG_COURIER_FW_UPDATE
-static int do_fw_pending(void *arg)
+int courier_fw_state(void)
 {
-	ARG_UNUSED(arg);
-	return courier_ota_trial_pending() ? 1 : 0;
-}
-
-bool courier_fw_trial_pending(void)
-{
-	return courier_internal_call(do_fw_pending, NULL) == 1;
-}
-
-static int do_fw_trial(void *arg)
-{
-	return to_errno(courier_ota_trial_result(*(const bool *)arg));
+	return to_errno(courier_rs_fw_state());
 }
 
 int courier_fw_trial_result(bool passed)
 {
-	return courier_internal_call(do_fw_trial, &passed);
-}
-
-static int do_fw_sequence(void *arg)
-{
-	return to_errno(courier_rs_fw_set_running(*(const uint64_t *)arg));
+	return to_errno(courier_rs_fw_trial_result(passed ? 1 : 0));
 }
 
 int courier_fw_sequence_set(uint64_t sequence)
 {
-	return courier_internal_call(do_fw_sequence, &sequence);
-}
-
-static int do_fw_state(void *arg)
-{
-	ARG_UNUSED(arg);
-	return to_errno(courier_rs_fw_state());
-}
-
-int courier_fw_state(void)
-{
-	return courier_internal_call(do_fw_state, NULL);
+	return to_errno(courier_rs_fw_set_running(sequence));
 }
 #endif
 

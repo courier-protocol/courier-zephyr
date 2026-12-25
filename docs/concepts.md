@@ -19,7 +19,7 @@ must carry its messages:
 A device has one server but no fixed gateway. Each gateway that can reach the
 server can serve the device, also a gateway that moves. For the application this
 means that it does not search for a gateway and does not select one. The
-*client*, the part of the SDK with which the application works, does this.
+*client*, the part of the library with which the application works, does this.
 
 ## States of the client
 

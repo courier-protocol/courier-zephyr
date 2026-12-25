@@ -27,24 +27,6 @@ int courier_internal_call(int (*fn)(void *arg), void *arg);
 int courier_internal_send(void *arg);
 int courier_internal_status(void *arg);
 
-struct courier_message;
-struct courier_result;
-
-/* These three exist with CONFIG_COURIER_DIAGNOSTICS=y. */
-
-/* courier_client_send_message() that also returns the identifier. The message needs a callback and
- * its own user_data. The identifier stays valid over a restart.
- */
-int courier_internal_send_message(const struct courier_message *message, uint32_t *id);
-/* Registers the callback of a message that was queued before the restart. Returns 1, or 0 if the
- * message is not in the queue any more.
- */
-int courier_internal_watch(uint32_t id,
-			   void (*result)(const struct courier_result *result, void *user_data),
-			   void *user_data);
-/* Number of messages of the application in the queue, or a negative errno value. */
-int courier_internal_queued(void);
-
 /* The Courier thread calls it after it handled its events. Reports a changed state. */
 void courier_client_poll(void);
 

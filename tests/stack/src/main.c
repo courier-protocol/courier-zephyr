@@ -11,11 +11,13 @@
 #include <zephyr/device.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/kernel.h>
+#include <zephyr/storage/flash_map.h>
 #include <zephyr/sys/printk.h>
 #include <zephyr/sys/util.h>
 
 #include <courier/courier.h>
 #include <courier/courier_rs.h>
+#include <courier/firmware.h>
 
 #define LINE_MAX_LEN 640
 
@@ -87,6 +89,62 @@ int courier_port_ble_disconnect(void)
 {
 	printk("@disconnect\n");
 	return 0;
+}
+
+/* The part of a device management: two slots in the simulated flash, no bootloader. */
+static struct courier_fw_trust trust;
+
+int courier_port_fw_trust(struct courier_fw_trust *out)
+{
+	*out = trust;
+	return trust.author_key_count == 0 ? -ENOENT : 0;
+}
+
+uint32_t courier_port_fw_image_max(void)
+{
+	return PARTITION_SIZE(slot1_partition);
+}
+
+static int slot(uint8_t number, uint32_t offset, void *buf, size_t len, bool write)
+{
+	const struct flash_area *area;
+	int r = flash_area_open(number == 0 ? PARTITION_ID(slot0_partition)
+					    : PARTITION_ID(slot1_partition), &area);
+
+	if (r == 0) {
+		r = write ? flash_area_write(area, offset, buf, len)
+			  : flash_area_read(area, offset, buf, len);
+		flash_area_close(area);
+	}
+	return r;
+}
+
+int courier_port_fw_read(uint8_t number, uint32_t offset, uint8_t *buf, size_t len)
+{
+	return slot(number, offset, buf, len, false);
+}
+
+int courier_port_fw_write(uint32_t offset, const uint8_t *data, size_t len)
+{
+	uint8_t line[16];
+	size_t whole = ROUND_DOWN(len, sizeof(line));
+	int r = slot(1, offset, (void *)data, whole, true);
+
+	if (r == 0 && whole < len) {
+		memset(line, 0xff, sizeof(line));
+		memcpy(line, data + whole, len - whole);
+		r = slot(1, offset + whole, line, sizeof(line), true);
+	}
+	return r;
+}
+
+void courier_port_fw_install(const struct courier_fw_manifest *manifest, uint8_t image_ok)
+{
+	printk("@install %u %u\n", (unsigned int)manifest->sequence, image_ok);
+}
+
+void courier_port_fw_restore_previous(void)
+{
 }
 
 static void report(const struct k_thread *thread, void *step)
@@ -166,12 +224,9 @@ static int handle(char *line)
 		n = hex2bin(cred, strlen(cred), data, sizeof(data));
 		return courier_bind(arg, data, n);
 	} else if (strcmp(line, "trust") == 0 && arg != NULL) {
-		static struct courier_fw_trust trust;
-
 		memset(trust.vendor_id, 1, sizeof(trust.vendor_id));
 		memset(trust.class_id, 2, sizeof(trust.class_id));
 		trust.author_key_count = hex2bin(arg, strlen(arg), trust.author_keys[0], 65) == 65;
-		courier_fw_trust_set(&trust);
 	} else if (strcmp(line, "send") == 0) {
 		/* 300 bytes: more than one frame. */
 		static const uint8_t payload[300];

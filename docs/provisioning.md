@@ -12,7 +12,7 @@ Three pieces of data are necessary:
 | Credential of the device: public key and name | The device | The server |
 | Name and credential of the server | The operator of the server | The device |
 
-No command, no log line and no function of the SDK shows the private key. All
+No command, no log line and no function of the library shows the private key. All
 data that you copy is public. But it must be genuine. The server accepts each
 device whose credential you enter. The device accepts only the server whose
 credential you give it.
@@ -105,7 +105,8 @@ access to the shell can connect a device without a server to a server of their
 choice. Everybody with access to the debug port can read the keys.
 
 Therefore a device for the field needs a firmware without a shell and with a
-locked debug port. The field variant of [fw_update](../samples/fw_update) shows
-both. The lock was not tested on hardware. The SDK has no lock for the
+locked debug port. The field variant of the sample `fw_update` of the
+[Dovecave SDK](../../dovecave-zephyr-sdk/README.md) shows both. The lock was not
+tested on hardware. The library has no lock for the
 provisioning commands alone and no function that sets a device back to its
 factory state.

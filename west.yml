@@ -1,11 +1,11 @@
-# West manifest of the Courier SDK. Two uses:
+# West manifest of the Courier library for Zephyr. Two uses:
 #
 # 1. As the manifest of a workspace, to build the samples:
-#      west init -l courier-zephyr-sdk && west update
+#      west init -l courier-zephyr && west update
 # 2. As a project in the manifest of an application, with import. docs/getting-started.md.
 manifest:
   self:
-    path: courier-zephyr-sdk
+    path: courier-zephyr
 
   projects:
     # The revision that the tests of this repository use. A later one is not tested.
@@ -18,17 +18,11 @@ manifest:
           - cmsis_6
           - hal_nordic
           - mbedtls
-          - mcuboot
           - tf-psa-crypto
           - zcbor
 
-    # Protocol core in Rust. Switched off, because the repository contains a Zephyr module of its
-    # own (zephyr/), and Kconfig stops with an error if west loads it. Place a checkout beside
-    # this repository, or set COURIER_CORE_DIR.
+    # Protocol core in Rust. CMakeLists.txt looks for it beside this repository.
     - name: courier
       url: https://codeberg.org/fschuette/courier
-      revision: 76eef42c5c3a597ac362956834c9f5599087fcda
+      revision: 7c4d7a4810dad705d0e78291f5e1f66a8ab17592
       path: courier
-      groups: [courier-core]
-
-  group-filter: [-courier-core]

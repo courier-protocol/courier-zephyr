@@ -1,4 +1,4 @@
-# Courier SDK for Zephyr.
+# Courier library for Zephyr.
 # SPDX-License-Identifier: Apache-2.0
 
 if(NOT CONFIG_COURIER)
@@ -6,7 +6,7 @@ if(NOT CONFIG_COURIER)
 endif()
 
 # --- Rust core --------------------------------------------------------------------------------
-# The protocol core is a repository of its own. This SDK does not contain a copy. Order:
+# The protocol core is a repository of its own. This library does not contain a copy. Order:
 # CMake variable COURIER_CORE_DIR, environment variable COURIER_CORE_DIR, directory "courier"
 # beside this repository (the path that west.yml uses).
 if(NOT DEFINED COURIER_CORE_DIR)
@@ -160,22 +160,8 @@ if(CONFIG_COURIER_CLIENT)
   zephyr_linker_sources(SECTIONS src/client.ld)
 endif()
 zephyr_library_sources_ifdef(CONFIG_COURIER_SHELL src/shell.c)
-zephyr_library_sources_ifdef(CONFIG_COURIER_FW_UPDATE src/ota.c)
-if(CONFIG_COURIER_DIAGNOSTICS)
-  zephyr_library_sources(
-    src/diagnostics.c
-    src/diagnostics_capture.c
-    src/diagnostics_message.c
-  )
-  zephyr_library_sources_ifdef(CONFIG_COURIER_DIAGNOSTICS_LOG src/diagnostics_log.c)
-  if(NOT CONFIG_ARCH_POSIX)
-    # A note with the SHA-1 of the linked content. The report names its build with it.
-    zephyr_ld_options(${LINKERFLAGPREFIX},--build-id=sha1)
-    zephyr_linker_sources(ROM_SECTIONS src/diagnostics.ld)
-    zephyr_library_sources(src/arm_stack_walk.c)
-    zephyr_linker_sources(ROM_SECTIONS src/arm_stack_walk.ld)
-    zephyr_cc_option(-funwind-tables)
-  endif()
+if(CONFIG_COURIER_EXTENSION)
+  zephyr_linker_sources(SECTIONS src/extension.ld)
 endif()
 add_dependencies(courier courier_rust_build)
 zephyr_link_libraries(courier_rust)

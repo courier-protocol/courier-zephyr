@@ -32,8 +32,7 @@ extern "C" {
  * Threads. The functions may be called from every thread except the system work queue, but not
  * from an interrupt handler. They can block for some seconds during the key exchange.
  *
- * Callbacks. All callbacks, except courier_client_config.self_test, run in the thread of the
- * stack and use its stack memory. A callback returns within a few milliseconds. In a callback
+ * Callbacks. All callbacks run in the thread of the stack and use its stack memory. A callback returns within a few milliseconds. In a callback
  * the functions that send return -EBUSY: give a semaphore or submit work to a work queue of the
  * application instead. courier_client_state(), courier_respond() and courier_data_*() are
  * allowed.
@@ -65,18 +64,6 @@ const char *courier_client_state_name(enum courier_client_state state);
 struct courier_client_config {
 	courier_state_cb state_changed;
 	void *user_data;
-#if defined(CONFIG_COURIER_FW_UPDATE) || defined(__DOXYGEN__)
-	/**
-	 * Test of a new firmware image in its first boot. Return true to keep the image. With
-	 * false the device resets and the bootloader restores the previous image.
-	 *
-	 * The function runs in the thread that called courier_client_start(), after the stack
-	 * started, and may take CONFIG_COURIER_FW_TRIAL_TIMEOUT_S seconds. Test the functions
-	 * without which the device cannot get another update or cannot do its work.
-	 * Without a function the image passes as soon as Bluetooth and the stack run.
-	 */
-	bool (*self_test)(void *user_data);
-#endif
 };
 
 /**
@@ -236,7 +223,8 @@ struct courier_state_observer {
 
 /**
  * Registers a further callback for the state at build time. A library that adds a service on top
- * of Courier uses it together with COURIER_RESOURCE_DEFINE. See docs/extending.md.
+ * of Courier uses it together with COURIER_RESOURCE_DEFINE. courier/extension.h has more functions
+ * for such a library. See docs/extending.md.
  */
 #define COURIER_STATE_OBSERVER_DEFINE(_name, _state_changed, _user_data)                           \
 	static const STRUCT_SECTION_ITERABLE(courier_state_observer, _name) = {                    \

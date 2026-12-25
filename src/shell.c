@@ -57,19 +57,6 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	return 0;
 }
 
-#ifdef CONFIG_COURIER_FW_UPDATE
-static int cmd_fw(const struct shell *sh, size_t argc, char **argv)
-{
-	ARG_UNUSED(argc);
-	ARG_UNUSED(argv);
-	shell_print(sh, "firmware update state %d%s", courier_fw_state(),
-		    courier_fw_trial_pending() ? ", self test pending" : "");
-	return 0;
-}
-#else
-#define cmd_fw NULL
-#endif
-
 static int cmd_provision(const struct shell *sh, size_t argc, char **argv)
 {
 	uint8_t code[16];
@@ -141,8 +128,6 @@ SHELL_STATIC_SUBCMD_SET_CREATE(courier_cmds,
 	SHELL_CMD_ARG(credential, NULL, "print the registration line", cmd_credential, 1, 0),
 	SHELL_CMD_ARG(bind, NULL, "<server-name> <cred_r hex>", cmd_bind, 3, 0),
 	SHELL_CMD_ARG(send, NULL, "<binding> <path> <text>", cmd_send, 4, 0),
-	SHELL_COND_CMD_ARG(CONFIG_COURIER_FW_UPDATE, fw, NULL, "state of the firmware update",
-			   cmd_fw, 1, 0),
 	SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(courier, &courier_cmds, "Courier device stack", NULL);

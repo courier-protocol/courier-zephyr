@@ -2,27 +2,31 @@
 
 ## Unreleased
 
-First version. The module comes from the directory `zephyr/` of the courier
-repository.
+First version. The code comes from the directory `zephyr/` of the courier
+repository and from the repository `courier-zephyr-sdk`.
 
 Added:
 
 - `courier/client.h`: start, state, messages with a result callback, resources and
   state observers that are defined at build time
-- Samples `hello`, `telemetry`, `command`, `diagnostics`, `fw_update`, `dovecave`
-- `CONFIG_COURIER_DIAGNOSTICS`: a report after a crash with reason, thread, return addresses,
-  build ID and version. `CONFIG_COURIER_DIAGNOSTICS_LOG` adds the last log lines. Both are off by
-  default. `courier/diagnostics.h` has a switch for the user. Tested on `native_sim`, in QEMU and
-  on an nRF5340 (Thingy:53) with nRF Connect SDK 3.3
-  The application records 4080 to 4090 belong to it
-- `fw_update`: `SB_CONFIG_SAMPLE_DIAGNOSTICS` for crash reports with MCUboot
-- `scripts/provision.py`, `scripts/demo.sh`, `scripts/fw-keys.sh`, `scripts/ci.sh`
+- `courier/extension.h`: hooks and messages over a restart, for a library on top
+- `courier/firmware.h`: the interface between the verification of a firmware
+  update and the code that installs it
+- Samples `hello`, `telemetry`, `command`
+- `scripts/provision.py`, `scripts/demo.sh`, `scripts/ci.sh`
 - `west.yml` with the tested Zephyr revision
-- Kconfig: author keys, vendor, class and sequence number of the firmware update
 
-Changed against `zephyr/` of the courier repository:
+Changed against `courier-zephyr-sdk`:
 
-- With diagnostics on, `courier_port_fatal()` ends in `k_panic()` instead of `sys_reboot()`
-- `CONFIG_COURIER` selects Bluetooth and sets its buffer sizes
-- The Rust core is a separate checkout: `COURIER_CORE_DIR`
-- The name of the Zephyr module is `courier-zephyr-sdk`
+- The name of the Zephyr module is `courier-zephyr`
+- The installation of firmware updates with MCUboot, the crash reports and the
+  samples `diagnostics`, `fw_update` and `dovecave` are in the repository
+  `dovecave-zephyr-sdk`
+- `struct courier_client_config` has no `self_test`, and the shell has no command
+  `courier fw`
+- The options `CONFIG_COURIER_DIAGNOSTICS*` and `CONFIG_COURIER_FW_*` have the
+  prefix `CONFIG_DOVECAVE_` in the other repository, except
+  `CONFIG_COURIER_FW_UPDATE`
+- The scripts use `COURIER_CONTAINER`, `COURIER_CACHE` and `COURIER_BUILD` in
+  place of the names with `COURIER_SDK_`. The container has the name
+  `courier-zephyr`

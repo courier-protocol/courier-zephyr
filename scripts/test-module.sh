@@ -1,14 +1,14 @@
 #!/bin/bash
-# Runs the tests of the module: storage port, Bluetooth port, C interface, loss of power,
-# diagnostics, stack use on a Cortex-M33 in QEMU. docs/testing.md describes them.
+# Runs the tests of the module: storage port, Bluetooth port, C interface, extensions, loss of
+# power, stack use on a Cortex-M33 in QEMU. docs/testing.md describes them.
 #
 #   scripts/test-module.sh [test...]          default: all, two at a time (JOBS)
 #
-# Logs: $COURIER_SDK_BUILD/<test>.log. Exit code 0 if every test passed.
+# Logs: $COURIER_BUILD/<test>.log. Exit code 0 if every test passed.
 set -u
 . "$(dirname "$0")/env.sh"
-T=$SDK_DIR/tests
-OUT=$COURIER_SDK_BUILD
+T=$LIB_DIR/tests
+OUT=$COURIER_BUILD
 
 build() { # name board source [cmake args]
     local name=$1 board=$2 source=$3
@@ -38,23 +38,13 @@ storage_shared() {
 ble_port() { FLASH="" native ble_port ble_port; }
 interface() { native interface interface; }
 client() { native client client; }
+extension() {
+    build extension $SIM_BOARD "$T/extension" &&
+        timeout 300 python3 "$T/extension/run.py" "$OUT/t_extension/zephyr/zephyr.exe"
+}
 power_cut() {
     build power_cut $SIM_BOARD "$T/power_cut" &&
         timeout 900 python3 "$T/power_cut/run.py" "$OUT/t_power_cut/zephyr/zephyr.exe"
-}
-diagnostics() { native diagnostics diagnostics; }
-diagnostics_reset() {
-    build diagnostics_reset $SIM_BOARD "$T/diagnostics_reset" &&
-        timeout 900 python3 "$T/diagnostics_reset/run.py" \
-            "$OUT/t_diagnostics_reset/zephyr/zephyr.exe"
-}
-diagnostics_trace() {
-    ZEPHYR_TOOLCHAIN_VARIANT=zephyr build diagnostics_trace mps2/an521/cpu0 \
-        "$T/diagnostics_trace" &&
-        timeout 300 python3 "$T/diagnostics_trace/run.py" \
-            "$OUT/t_diagnostics_trace/zephyr/zephyr.elf" \
-            "$(sed -n 's/^CMAKE_OBJCOPY:.*=\(.*\)objcopy$/\1/p' \
-                "$OUT/t_diagnostics_trace/CMakeCache.txt")"
 }
 stack() {
     (cd "$COURIER_CORE_DIR" && cargo build --locked -p courier-zephyr --example peer \
@@ -74,10 +64,10 @@ one() {
 }
 export ZEPHYR_TOOLCHAIN_VARIANT=host
 export FLASH=-flash_in_ram
-export T OUT SDK_DIR SIM_BOARD
+export T OUT LIB_DIR SIM_BOARD
 export -f build native storage storage_nor storage_settings storage_shared ble_port interface \
-    client power_cut diagnostics diagnostics_reset diagnostics_trace stack one
+    client extension power_cut stack one
 list=("$@")
 [ $# -gt 0 ] || list=(storage storage_nor storage_settings storage_shared ble_port interface
-    client power_cut diagnostics diagnostics_reset diagnostics_trace stack)
+    client extension power_cut stack)
 printf '%s\n' "${list[@]}" | xargs -P "${JOBS:-2}" -I{} bash -c 'one {}'

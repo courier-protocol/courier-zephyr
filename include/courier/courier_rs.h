@@ -147,20 +147,7 @@ int courier_port_app_blob_block(const uint8_t *id, uint32_t offset, const uint8_
 void courier_port_app_blob_complete(uint8_t binding, const uint8_t *id);
 #endif
 
-#ifdef CONFIG_COURIER_FW_UPDATE
-struct courier_fw_trust;
-struct courier_fw_manifest;
-int courier_port_fw_trust(struct courier_fw_trust *out);
-/* Size of the place for a new image, 0 if there is none. */
-uint32_t courier_port_fw_image_max(void);
-/* Slot 0 holds the running image, slot 1 the new image. */
-int courier_port_fw_read(uint8_t slot, uint32_t offset, uint8_t *buf, size_t len);
-/* Writes to slot 1. Returns after the bytes are durable. offset is a multiple of 256. */
-int courier_port_fw_write(uint32_t offset, const uint8_t *data, size_t len);
-/* Hands slot 1 to the bootloader if image_ok is 1. Resets a few seconds later in both cases. */
-void courier_port_fw_install(const struct courier_fw_manifest *manifest, uint8_t image_ok);
-void courier_port_fw_restore_previous(void);
-#endif
+/* The functions courier_port_fw_* are in courier/firmware.h. */
 
 /* --- Between the C files of the module ----------------------------------------------------- */
 
@@ -168,13 +155,6 @@ void courier_port_fw_restore_previous(void);
 void courier_post_event(uint8_t kind, uint16_t att_mtu, const uint8_t *data, size_t len);
 int courier_port_storage_init(void);
 int courier_port_ble_init(void);
-#ifdef CONFIG_COURIER_FW_UPDATE
-/* The new image runs its trial boot and has not reported its self test. */
-bool courier_ota_trial_pending(void);
-int courier_ota_trial_result(bool passed);
-/* Resets when a reset is due. Returns the uptime of the next call, or INT64_MAX. */
-int64_t courier_ota_poll(void);
-#endif
 
 #ifdef __cplusplus
 }

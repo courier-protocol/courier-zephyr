@@ -11,12 +11,9 @@
 #include <zephyr/sys/util.h>
 #include <zephyr/toolchain.h>
 
-/* The update structures are declared only with this option. Their layout is checked always. */
-#ifndef CONFIG_COURIER_FW_UPDATE
-#define CONFIG_COURIER_FW_UPDATE 1
-#endif
 #include <courier/courier.h>
 #include <courier/courier_rs.h>
+#include <courier/firmware.h>
 
 /* Size of a pointer. */
 #define P sizeof(void *)

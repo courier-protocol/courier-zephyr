@@ -1,8 +1,5 @@
-# Courier SDK for Zephyr.
+# Courier library for Zephyr.
 # SPDX-License-Identifier: Apache-2.0
-
-# The courier repository contains an older copy of this module. Both define the same options.
-$(error-if,$(shell,test -n "$ZEPHYR_COURIER_MODULE_DIR" && echo y),Courier: the courier repository is loaded as a Zephyr module too. Remove it from the west manifest and from ZEPHYR_EXTRA_MODULES.)
 
 config COURIER_CUSTOM_RADIO
 	bool "The application implements the radio functions courier_port_ble_*"
@@ -128,87 +125,23 @@ config COURIER_PROFILE_S
 config COURIER_BLOB
 	bool "Blob transfer (spec.md, Section 7)"
 
+config COURIER_EXTENSION
+	bool "Interface courier/extension.h for a library on top of Courier"
+	depends on COURIER_CLIENT
+	help
+	  Hooks for the start, the Courier thread and a fatal error, and
+	  messages that a library follows over a restart. A library that needs
+	  them selects this option. An application does not need it.
+
 config COURIER_FW_UPDATE
-	bool "Firmware update with SUIT manifests (spec.md, Appendix A)"
+	bool "Verification of firmware updates (spec.md, Appendix A)"
 	select COURIER_BLOB
-	select STREAM_FLASH
-	select IMG_MANAGER
 	help
-	  The stack verifies the SUIT manifest before it loads the image into the
-	  secondary slot of MCUboot. MCUboot verifies the installed image again.
-	  The devicetree needs slot0_partition and slot1_partition in a memory
-	  without an erase before a write, for example RRAM. With another memory
-	  the device rejects every offer.
-
-config COURIER_FW_AUTHOR_KEY
-	string "Public P-256 key of the firmware author, 130 hex digits"
-	depends on COURIER_FW_UPDATE && COURIER_CLIENT
-	help
-	  Output of "courier-suit-tool public --key FILE". scripts/fw-keys.sh
-	  creates a key for tests. Without a key the device refuses every
-	  update. The key is part of the image.
-
-config COURIER_FW_AUTHOR_KEY_2
-	string "Second author key, for a change of the key"
-	depends on COURIER_FW_UPDATE && COURIER_CLIENT
-
-config COURIER_FW_VENDOR_ID
-	string "Vendor identifier, a UUID in 32 hex digits"
-	depends on COURIER_FW_UPDATE && COURIER_CLIENT
-	help
-	  Create one for your company, for example with uuidgen.
-
-config COURIER_FW_CLASS_ID
-	string "Class identifier, a UUID in 32 hex digits"
-	depends on COURIER_FW_UPDATE && COURIER_CLIENT
-	help
-	  One identifier per hardware variant. A device refuses firmware for
-	  another class.
-
-config COURIER_FW_SEQUENCE
-	int "Sequence number of this image"
-	default 0
-	range 0 2147483647
-	depends on COURIER_FW_UPDATE && COURIER_CLIENT
-	help
-	  The device refuses updates with this number or a lower one. Increase
-	  it with each release. 0 records nothing: a new device then accepts
-	  every signed release, also an old one.
-
-config COURIER_FW_IMAGE_IN_SECOND_SECTOR
-	bool "The new image starts in the second sector of its slot"
-	default y if MCUBOOT_BOOTLOADER_MODE_SWAP_USING_OFFSET
-	depends on COURIER_FW_UPDATE
-	help
-	  MCUboot expects this layout with "swap using offset". Set the option by
-	  hand only if the image does not know the mode of its bootloader, as on
-	  native_sim.
-
-config COURIER_FW_TRIAL_TIMEOUT_S
-	int "Seconds for the self test of a new image"
-	default 300
-	range 10 86400
-	depends on COURIER_FW_UPDATE
-	help
-	  A new image that does not report the result of its test in this time is
-	  reverted. The Courier thread counts the time from courier_start(). A
-	  timer that starts before main() resets the device 30 s after this time,
-	  also if courier_start() never ran. MCUboot restores the previous image
-	  at that reset.
-
-config COURIER_FW_TRIAL_WATCHDOG
-	bool "Hardware watchdog during the trial of a new image"
-	depends on COURIER_FW_UPDATE
-	depends on $(dt_alias_enabled,watchdog0)
-	default y if SOC_FAMILY_NORDIC_NRF
-	select WATCHDOG
-	help
-	  Starts the watchdog of the devicetree alias watchdog0 before main() if
-	  the image runs for a trial. It resets the device 60 s after
-	  COURIER_FW_TRIAL_TIMEOUT_S, also if the kernel hangs. The stack stops
-	  the watchdog after the confirmation, or feeds it if it cannot stop.
-	  A confirmed image does not start it. Disable this option if the
-	  application uses this watchdog itself. Not tested on hardware.
+	  The library receives an image and verifies its SUIT manifest, its
+	  blocks and its digest. It does not install the image: the code for the
+	  flash memory and the bootloader is not in this library. A device
+	  management selects this option and defines the functions
+	  courier_port_fw_* of courier/firmware.h. Without them the link fails.
 
 config COURIER_SHELL
 	bool "Shell commands for provisioning and status"
@@ -244,93 +177,6 @@ config COURIER_RESET_ON_FATAL_ERROR
 	  the application defines its own handler. That handler must reset.
 
 	  A panic of the Rust library always resets, with or without this option.
-
-menuconfig COURIER_DIAGNOSTICS
-	bool "Diagnostics: send a report after a crash"
-	depends on COURIER_CLIENT
-	depends on ARMV7_M_ARMV8_M_MAINLINE || ARCH_POSIX
-	select EXTRA_EXCEPTION_INFO if ARMV7_M_ARMV8_M_MAINLINE
-	select HWINFO
-	select THREAD_NAME
-	help
-	  After a crash and a restart the device sends the reason, the thread,
-	  the return addresses, the build ID and the version to the server
-	  (docs/diagnostics.md). It never sends memory. The devicetree needs the
-	  chosen node courier,diagnostics: RAM that a restart does not change.
-
-	  Tested on an nRF5340. Not tested on an nRF54L15.
-
-if COURIER_DIAGNOSTICS
-
-config COURIER_DIAGNOSTICS_LOG
-	bool "Send the last log lines too"
-	depends on LOG_MODE_DEFERRED
-	select LOG_OUTPUT
-	help
-	  Log lines can contain personal data or secrets if a module writes them
-	  into its log. Check the messages of the application before you switch
-	  this on. The data of LOG_HEXDUMP_* is never recorded.
-
-if COURIER_DIAGNOSTICS_LOG
-
-config COURIER_DIAGNOSTICS_LOG_LEVEL
-	int "Highest level of the recorded lines"
-	default 2
-	range 1 4
-	help
-	  1 errors, 2 also warnings, 3 also information, 4 also debug. The
-	  recorder sees only the levels that the modules compile in.
-
-config COURIER_DIAGNOSTICS_LOG_SIZE
-	int "Bytes for the last log lines"
-	default 2048
-	range 512 3072
-
-config COURIER_DIAGNOSTICS_LOG_ON_REQUEST
-	bool "The server may ask for the log lines"
-	default y
-	help
-	  Adds the resource "diag/log".
-
-endif # COURIER_DIAGNOSTICS_LOG
-
-config COURIER_DIAGNOSTICS_ENABLED
-	bool "On until the application calls courier_diagnostics_enable()"
-	default y
-	help
-	  Disable this option if the user of the device has to agree first.
-
-config COURIER_DIAGNOSTICS_VERSION
-	string "Version of the firmware in the report"
-	default "$(APP_VERSION_EXTENDED_STRING)"
-	help
-	  1 to 40 characters. The default comes from the file VERSION of the
-	  application.
-
-config COURIER_DIAGNOSTICS_DATA_ID
-	int "First of 11 record identifiers for courier_data_store()"
-	default 4080
-	range 0 4085
-
-config COURIER_DIAGNOSTICS_STACK_SIZE
-	int "Stack size of the diagnostics thread in bytes"
-	default 1536
-	help
-	  The thread stores the report and starts the messages.
-
-config COURIER_DIAGNOSTICS_SIM_BUILD_ID
-	string "native_sim: build ID, 16 to 40 hexadecimal digits"
-	depends on ARCH_POSIX
-	help
-	  For tests with a server. Empty: eight zero bytes.
-
-config COURIER_DIAGNOSTICS_SIM_TRACE
-	string "native_sim: addresses, 8 hexadecimal digits each"
-	depends on ARCH_POSIX
-	help
-	  The simulated CPU has no registers. Empty: no addresses.
-
-endif # COURIER_DIAGNOSTICS
 
 config COURIER_INSECURE_TEST_RNG
 	bool "INSECURE: predictable random numbers for repeatable tests"

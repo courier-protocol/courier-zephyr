@@ -1,17 +1,16 @@
 """Simulation without hardware: device samples on native_sim, the programs `courier-gateway` and
-`courier-server` of the courier repository with HTTPS between them, and MCUboot.
+`courier-server` of the courier repository with HTTPS between them.
 
 Two virtual Bluetooth controllers (Bumble) share one virtual link. The device uses the first one
 over HCI. The second one is the radio of the gateway: the gateway connects to it with its option
 --radio-bridge. Keys are created for each run.
 
-A reset of the device ends its process. The tests then run MCUboot (native_sim) on the flash file
-and start the device again.
+A reset of the device ends its process. The flash file stays, so a test can start the device again.
+A library on top of Courier can use this file for its own tests.
 """
 import asyncio
 import os
 import re
-import secrets
 import subprocess
 import sys
 import tempfile
@@ -27,14 +26,7 @@ from bumble.transport import open_transport
 PROFILE_L = UUID("c616955a-b6d2-418a-b730-52c9e8818982")
 TRANSFER = UUID("6618bec3-cc2b-4b70-a36a-a9809677fdec")
 SERVER_NAME = "iot.example.com"
-MCUBOOT_DIR = os.environ.get("MCUBOOT") or os.environ["ZEPHYR_BASE"] + "/../bootloader/mcuboot"
-IMGTOOL = os.environ.get("IMGTOOL", MCUBOOT_DIR + "/scripts/imgtool.py")
 PROVISION = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "provision.py")
-# Values of samples/fw_update/prj.conf.
-VENDOR = "0e4c8a7ab1d24f0d9f3de9c1a5b76210"
-CLASS = "5d1f3b2c6a7848e2a0b94c1d8e7f6031"
-# Partitions of native_sim.
-SLOT0, SLOT1, SLOT_SIZE, SECTOR = 0xC000, 0x75000, 0x69000, 0x1000
 # The gateway connects to a device once per minute (spec.md, Section 4.6).
 SESSION = 100
 
@@ -255,7 +247,7 @@ class System:
         self.o, self.address, self.port = options, address, options.port
         self.sim = f"{options.build}/{sample}-native_sim/zephyr/zephyr.exe"
         # First log line of the sample after the start of the client.
-        self.marker = f"Courier {sample.replace('fw_', 'firmware ')} sample"
+        self.marker = f"Courier {sample} sample"
         self.dir = tempfile.mkdtemp(prefix=f"courier-{name or sample}-", dir=options.work)
         self.flash = f"{self.dir}/flash.bin"
         self.boots = 0
@@ -369,74 +361,6 @@ class System:
         """Waits for the reset that the device does by itself."""
         await asyncio.wait_for(self.device.process.wait(), timeout)
         await self.power_off()
-
-    async def bootloader(self):
-        """Runs MCUboot on the flash file. Returns its messages."""
-        p = await asyncio.create_subprocess_exec(
-            f"{self.o.build}/mcuboot/zephyr/zephyr.exe", f"-flash={self.flash}", "-stop_at=60",
-            "-no-rt", cwd=self.dir, stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.STDOUT)
-        text = (await asyncio.wait_for(p.communicate(), 60))[0].decode(errors="replace")
-        for line in text.splitlines():
-            print(f"  mcuboot| {line}", flush=True)
-        return text
-
-    async def alone(self, *extra):
-        """Runs the device image without a radio, in simulated time. Returns its messages.
-
-        The run ends with the reset of the device, or after one hour of simulated time.
-        """
-        p = await asyncio.create_subprocess_exec(
-            self.sim, f"-flash={self.flash}", "-no-rt", "-stop_at=3600", *extra, cwd=self.dir,
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
-        text = (await asyncio.wait_for(p.communicate(), 120))[0].decode(errors="replace")
-        for line in text.splitlines():
-            print(f"  alone| {line}", flush=True)
-        return text
-
-    async def status(self, *parts, start=0, timeout=SESSION):
-        end = time.monotonic() + timeout
-        while time.monotonic() < end:
-            for line in self.server.lines[start:]:
-                if line.startswith("fw-status ") and all(p in line for p in parts):
-                    return line
-            await asyncio.sleep(0.05)
-        raise TimeoutError(f"no fw-status with {parts} within {timeout} s")
-
-    # --- Images and flash file ---------------------------------------------------------------
-
-    def image(self, version, size=60000):
-        """An image as MCUboot expects it. The code is random: native_sim does not run it."""
-        raw, out = f"{self.dir}/{version}.raw", f"{self.dir}/{version}.bin"
-        with open(raw, "wb") as f:
-            f.write(secrets.token_bytes(size))
-        self.tool("python3", IMGTOOL, "sign", "--key", self.o.build + "/keys/boot.pem",
-                  "--version", version, "--header-size", "0x800", "--pad-header",
-                  "--align", "16", "--max-align", "16",
-                  "--slot-size", hex(SLOT_SIZE), raw, out)
-        with open(out, "rb") as f:
-            return out, f.read()
-
-    def release(self, image, sequence, key=None):
-        out = f"{self.dir}/release-{len(os.listdir(self.dir))}"
-        self.tool(self.bin("courier-suit-tool"), "release",
-                  "--key", key or self.o.build + "/keys/author.pem", "--image", image,
-                  "--sequence", str(sequence), "--vendor", VENDOR,
-                  "--class", CLASS, "--out", out)
-        return out
-
-    def slot0(self, size):
-        with open(self.flash, "rb") as f:
-            f.seek(SLOT0)
-            return f.read(size)
-
-    def change_new_image(self):
-        """An attacker with access to the memory changes one bit of the new image."""
-        with open(self.flash, "r+b") as f:
-            f.seek(SLOT1 + SECTOR + 30000)
-            b = f.read(1)[0]
-            f.seek(-1, os.SEEK_CUR)
-            f.write(bytes([b ^ 1]))
 
     async def stop(self):
         for p in (self.device, self.gateway, self.server):

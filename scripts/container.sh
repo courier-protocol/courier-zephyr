@@ -6,16 +6,18 @@
 #   scripts/container.sh --remove             remove the container, the cache stays
 #
 # The west workspace is the directory that contains zephyr/. Default: the parent directory of
-# this repository. Both repositories and the workspace are mounted read-only.
+# this repository. The repositories and the workspace are mounted read-only.
 #
 # Environment:
 #   COURIER_CORE_DIR        courier repository, default ../courier
-#   COURIER_SDK_CONTAINER   name of the container, default courier-sdk
-#   COURIER_SDK_CACHE       volume for toolchains and builds, default courier-sdk-cache
+#   COURIER_CONTAINER       name of the container, default courier-zephyr
+#   COURIER_MODULES         more repositories for /courier-ws, separated by spaces: a module on
+#                           top of this library uses it
+#   COURIER_CACHE           volume for toolchains and builds, default courier-cache
 set -eu
-SDK_DIR=$(cd "$(dirname "$0")/.." && pwd)
-NAME=${COURIER_SDK_CONTAINER:-courier-sdk}
-CACHE=${COURIER_SDK_CACHE:-courier-sdk-cache}
+LIB_DIR=$(cd "$(dirname "$0")/.." && pwd)
+NAME=${COURIER_CONTAINER:-courier-zephyr}
+CACHE=${COURIER_CACHE:-courier-cache}
 IMAGE=${COURIER_ZEPHYR_IMAGE:-zephyrprojectrtos/ci-base:latest}
 RUST=${COURIER_RUST_VERSION:-1.100.1}
 ZSDK=${COURIER_ZEPHYR_SDK:-1.0.1}
@@ -23,8 +25,8 @@ if [ "${1:-}" = "--remove" ]; then
     docker rm -f "$NAME" >/dev/null 2>&1 || true
     exit 0
 fi
-WS=$(cd "${1:-$SDK_DIR/..}" && pwd)
-CORE=$(cd "${COURIER_CORE_DIR:-$SDK_DIR/../courier}" 2>/dev/null && pwd) || {
+WS=$(cd "${1:-$LIB_DIR/..}" && pwd)
+CORE=$(cd "${COURIER_CORE_DIR:-$LIB_DIR/../courier}" 2>/dev/null && pwd) || {
     echo "The courier repository is not beside this one. Set COURIER_CORE_DIR." >&2
     exit 2
 }
@@ -43,15 +45,20 @@ fi
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 docker volume create "$CACHE" >/dev/null
 echo "Starting the container $NAME. The first start loads the toolchains and takes some minutes."
+set --
+for m in ${COURIER_MODULES:-}; do
+    m=$(cd "$m" && pwd)
+    set -- "$@" -v "$m:/courier-ws/$(basename "$m"):ro"
+done
 # NET_ADMIN: one test takes the network address of the container away for a moment.
-docker run -d --init --name "$NAME" --memory "${COURIER_SDK_MEMORY:-3g}" --cap-add NET_ADMIN \
-    -v "$SDK_DIR":/courier-ws/courier-zephyr-sdk:ro -v "$CORE":/courier-ws/courier:ro \
-    -v "$WS":/zephyrproject:ro -v "$CACHE":/cache \
+docker run -d --init --name "$NAME" --memory "${COURIER_MEMORY:-3g}" --cap-add NET_ADMIN \
+    -v "$LIB_DIR":/courier-ws/courier-zephyr:ro -v "$CORE":/courier-ws/courier:ro \
+    -v "$WS":/zephyrproject:ro -v "$CACHE":/cache "$@" \
     -e RUSTUP_HOME=/cache/rustup -e CARGO_HOME=/cache/cargo \
     -e ZEPHYR_BASE=/zephyrproject/zephyr \
     -e ZEPHYR_SDK_INSTALL_DIR=/cache/sdk/zephyr-sdk-"$ZSDK" \
     "$IMAGE" sleep 86400 >/dev/null
-docker exec "$NAME" sh -c 'test -f /courier-ws/courier-zephyr-sdk/west.yml &&
+docker exec "$NAME" sh -c 'test -f /courier-ws/courier-zephyr/west.yml &&
     test -d /courier-ws/courier/crates && test -f /zephyrproject/zephyr/VERSION' || {
     echo "The container cannot read the directories. Docker shares only some directories with" >&2
     echo "containers, on macOS usually the home directory. Move the workspace there." >&2
@@ -70,7 +77,7 @@ docker exec -e RUST="$RUST" -e ZSDK="$ZSDK" "$NAME" sh -c '
     /cache/cargo/bin/rustup -q target add thumbv8m.main-none-eabihf thumbv8m.main-none-eabi \
         2>/dev/null
     [ -x /cache/venv/bin/python ] || python3 -m venv /cache/venv
-    /cache/venv/bin/pip -q install -r /courier-ws/courier-zephyr-sdk/scripts/sim/requirements.txt
+    /cache/venv/bin/pip -q install -r /courier-ws/courier-zephyr/scripts/sim/requirements.txt
     if [ ! -d /cache/sdk/zephyr-sdk-"$ZSDK"/gnu/arm-zephyr-eabi ]; then
         mkdir -p /cache/sdk && cd /cache/sdk
         A=$(uname -m)

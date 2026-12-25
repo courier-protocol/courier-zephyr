@@ -1,5 +1,5 @@
 /*
- * Courier client: state, results of messages, resources and the start of a new image.
+ * Courier client: state, results of messages, resources and the start of extensions.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -17,6 +17,9 @@
 
 #include <courier/client.h>
 #include <courier/courier_rs.h>
+#ifdef CONFIG_COURIER_EXTENSION
+#include <courier/extension.h>
+#endif
 
 #include "internal.h"
 
@@ -241,13 +244,15 @@ static int do_send(void *arg)
 	return r;
 }
 
-#ifdef CONFIG_COURIER_DIAGNOSTICS
-/* --- Messages over a restart, for the diagnostics ------------------------------------------- */
+#ifdef CONFIG_COURIER_EXTENSION
+/* --- Messages over a restart, for an extension ----------------------------------------------- */
+
+BUILD_ASSERT(RESULTS == COURIER_EXTENSION_QUEUE_PLACES);
 
 /* The library has no function for the content of its queue. It stores one record per message: area
  * 6, the place as the number, first the identifier in 4 bytes (little endian). It removes the
  * record when the message leaves the queue. If a later version of the library stores it in another
- * way, a message counts as gone, and tests/diagnostics_reset fails.
+ * way, a message counts as gone, and tests/extension fails.
  */
 #define AREA_UPLINK 6
 
@@ -287,7 +292,7 @@ static int do_send_message(void *arg)
 	return r;
 }
 
-int courier_internal_send_message(const struct courier_message *message, uint32_t *id)
+int courier_extension_send(const struct courier_message *message, uint32_t *id)
 {
 	struct queue_call c = {.message = message};
 	int r = courier_internal_call(do_send_message, &c);
@@ -324,7 +329,7 @@ static int do_watch(void *arg)
 	return 1;
 }
 
-int courier_internal_watch(uint32_t id, courier_result_cb result, void *user_data)
+int courier_extension_watch(uint32_t id, courier_result_cb result, void *user_data)
 {
 	struct queue_call c = {.result = result, .user_data = user_data, .id = id};
 
@@ -342,11 +347,11 @@ static int do_queued(void *arg)
 	return n;
 }
 
-int courier_internal_queued(void)
+int courier_extension_queued(void)
 {
 	return courier_internal_call(do_queued, NULL);
 }
-#endif /* CONFIG_COURIER_DIAGNOSTICS */
+#endif /* CONFIG_COURIER_EXTENSION */
 
 /* --- Application --------------------------------------------------------------------------- */
 
@@ -402,77 +407,34 @@ int courier_respond_text(struct courier_response *response, const char *text)
 	return courier_respond(response, COURIER_FORMAT_TEXT, text, strlen(text));
 }
 
-#ifdef CONFIG_COURIER_FW_UPDATE
-static struct courier_fw_trust trust;
-
-static int add_key(const char *hex)
+static int prepare(void)
 {
-	size_t len = strlen(hex);
+#ifdef CONFIG_COURIER_EXTENSION
+	STRUCT_SECTION_FOREACH(courier_extension, x) {
+		int r = x->prepare == NULL ? 0 : x->prepare();
 
-	if (len == 0) {
-		return 0;
+		if (r != 0) {
+			return r;
+		}
 	}
-	if (len != 130 || hex2bin(hex, len, trust.author_keys[trust.author_key_count], 65) != 65) {
-		LOG_ERR("an author key has not 130 hex digits");
-		return -EINVAL;
-	}
-	trust.author_key_count++;
-	return 0;
-}
-
-static int id_from_hex(const char *hex, uint8_t id[16])
-{
-	return strlen(hex) == 32 && hex2bin(hex, 32, id, 16) == 16 ? 0 : -EINVAL;
-}
-
-/* The values are part of the image: MCUboot protects them. */
-static int fw_prepare(void)
-{
-	if (CONFIG_COURIER_FW_AUTHOR_KEY[0] == '\0') {
-		LOG_WRN("CONFIG_COURIER_FW_AUTHOR_KEY is empty: the device refuses every update");
-		return 0;
-	}
-	if (id_from_hex(CONFIG_COURIER_FW_VENDOR_ID, trust.vendor_id) != 0 ||
-	    id_from_hex(CONFIG_COURIER_FW_CLASS_ID, trust.class_id) != 0) {
-		LOG_ERR("CONFIG_COURIER_FW_VENDOR_ID or _CLASS_ID has not 32 hex digits");
-		return -EINVAL;
-	}
-	if (add_key(CONFIG_COURIER_FW_AUTHOR_KEY) != 0 ||
-	    add_key(CONFIG_COURIER_FW_AUTHOR_KEY_2) != 0) {
-		return -EINVAL;
-	}
-	courier_fw_trust_set(&trust);
-	return 0;
-}
-
-static void fw_after_start(void)
-{
-	bool passed;
-	int r;
-
-	if (courier_fw_trial_pending()) {
-		passed = config.self_test == NULL || config.self_test(config.user_data);
-		r = courier_fw_trial_result(passed);
-		LOG_INF("self test of the new image %s (%d)", passed ? "passed" : "failed", r);
-	} else if (CONFIG_COURIER_FW_SEQUENCE > 0) {
-		/* Fails during an update. The next start repeats it. */
-		(void)courier_fw_sequence_set(CONFIG_COURIER_FW_SEQUENCE);
-	}
-}
-#else
-static int fw_prepare(void)
-{
-	return 0;
-}
-
-static void fw_after_start(void)
-{
-}
 #endif
+	return 0;
+}
+
+static void after_start(void)
+{
+#ifdef CONFIG_COURIER_EXTENSION
+	STRUCT_SECTION_FOREACH(courier_extension, x) {
+		if (x->started != NULL) {
+			x->started();
+		}
+	}
+#endif
+}
 
 static int start(void)
 {
-	int r = fw_prepare();
+	int r = prepare();
 
 	if (r != 0) {
 		return r;
@@ -506,12 +468,12 @@ int courier_client_start(const struct courier_client_config *c)
 	}
 	r = start();
 	if (r == 0) {
-		fw_after_start();
+		after_start();
 		return 0;
 	}
 	if (IS_ENABLED(CONFIG_COURIER_CLIENT_RESET_ON_START_FAILURE) && r != -EALREADY) {
 		/* A device that does not start can get no repair over the radio. If the image runs
-		 * for a trial, MCUboot restores the previous image at the reset.
+		 * for a trial, the bootloader restores the previous image at the reset.
 		 */
 		LOG_ERR("start failed: %d, reset in %d s", r, RESET_DELAY_S);
 		k_sleep(K_SECONDS(RESET_DELAY_S));

@@ -19,13 +19,13 @@ It shows `COURIER_RESOURCE_DEFINE`, a work item for the time after the answer an
 Without hardware, in the workspace of the [quick start](../../README.md):
 
 ```
-courier-zephyr-sdk/scripts/demo.sh command
+courier-zephyr/scripts/demo.sh command
 ```
 
 nRF54L15 DK (built, not run on hardware):
 
 ```
-west build -b nrf54l15dk/nrf54l15/cpuapp courier-zephyr-sdk/samples/command
+west build -b nrf54l15dk/nrf54l15/cpuapp courier-zephyr/samples/command
 ```
 
 Then provision the device: [docs/provisioning.md](../../docs/provisioning.md).

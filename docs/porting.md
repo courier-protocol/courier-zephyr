@@ -27,8 +27,9 @@ the nRF54L15). Install the target with `rustup target add`. Only the nRF54L15,
 lose a confirmed write if the power fails (zephyrproject-rtos/zephyr issue
 121616, open on 2026-12-23).
 
-**Firmware update.** MCUboot in a mode with trial boot, two slots and, for the
-time in which the kernel hangs, a watchdog with the alias `watchdog0`.
+**Firmware update.** The library has no port for it. The requirements of the
+Dovecave SDK are in its
+[porting guide](../../dovecave-zephyr-sdk/docs/porting.md).
 
 **Stack.** `CONFIG_COURIER_THREAD_STACK_SIZE` was measured on a Cortex-M33 without
 FPU in QEMU. Measure on your board with `CONFIG_THREAD_ANALYZER`.

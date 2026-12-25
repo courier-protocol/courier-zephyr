@@ -3,21 +3,20 @@
 #
 #   scripts/test-samples.sh [scenario...]     default: all, two at a time (JOBS)
 #
-# Logs: $COURIER_SDK_BUILD/system-<scenario>.log. Exit code 0 if every scenario passed.
+# Logs: $COURIER_BUILD/system-<scenario>.log. Exit code 0 if every scenario passed.
 set -eu
 . "$(dirname "$0")/env.sh"
 list=("$@")
-[ $# -gt 0 ] || list=(hello telemetry command diagnostics update trial refusal attack)
-for s in $(printf '%s\n' "${list[@]}" |
-    sed 's/^\(update\|trial\|refusal\|attack\)$/fw_update/' | sort -u); do
-    "$SDK_DIR/scripts/build-demo.sh" "$s"
+[ $# -gt 0 ] || list=(hello telemetry command)
+for s in "${list[@]}"; do
+    "$LIB_DIR/scripts/build-demo.sh" "$s"
 done
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-export SDK_DIR WORK PYTHON
+export LIB_DIR WORK PYTHON
 one() {
-    local name=$1 port=$2 log=$COURIER_SDK_BUILD/system-$1.log
-    if timeout 1500 "$PYTHON" "$SDK_DIR/scripts/sim/system.py" --build "$COURIER_SDK_BUILD" \
+    local name=$1 port=$2 log=$COURIER_BUILD/system-$1.log
+    if timeout 1500 "$PYTHON" "$LIB_DIR/scripts/sim/system.py" --build "$COURIER_BUILD" \
         --work "$WORK" --port "$port" "$name" >"$log" 2>&1; then
         grep "^PASS" "$log"
     else

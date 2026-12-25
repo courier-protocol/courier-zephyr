@@ -11,13 +11,13 @@ It shows `courier_client_start()`, `courier_client_wait_ready()` and
 Without hardware, in the workspace of the [quick start](../../README.md):
 
 ```
-courier-zephyr-sdk/scripts/demo.sh hello
+courier-zephyr/scripts/demo.sh hello
 ```
 
 nRF54L15 DK (built, not run on hardware):
 
 ```
-west build -b nrf54l15dk/nrf54l15/cpuapp courier-zephyr-sdk/samples/hello
+west build -b nrf54l15dk/nrf54l15/cpuapp courier-zephyr/samples/hello
 ```
 
 Then provision the device: [docs/provisioning.md](../../docs/provisioning.md).

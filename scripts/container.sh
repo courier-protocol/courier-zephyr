@@ -1,0 +1,89 @@
+#!/bin/sh
+# Starts the build container: Linux, Rust toolchain, Zephyr SDK for ARM, virtual Bluetooth
+# controllers. native_sim needs Linux, so macOS needs the container for the simulation.
+#
+#   scripts/container.sh [west workspace]     start, or keep the running one
+#   scripts/container.sh --remove             remove the container, the cache stays
+#
+# The west workspace is the directory that contains zephyr/. Default: the parent directory of
+# this repository. Both repositories and the workspace are mounted read-only.
+#
+# Environment:
+#   COURIER_CORE_DIR        courier repository, default ../courier
+#   COURIER_SDK_CONTAINER   name of the container, default courier-sdk
+#   COURIER_SDK_CACHE       volume for toolchains and builds, default courier-sdk-cache
+set -eu
+SDK_DIR=$(cd "$(dirname "$0")/.." && pwd)
+NAME=${COURIER_SDK_CONTAINER:-courier-sdk}
+CACHE=${COURIER_SDK_CACHE:-courier-sdk-cache}
+IMAGE=${COURIER_ZEPHYR_IMAGE:-zephyrprojectrtos/ci-base:latest}
+RUST=${COURIER_RUST_VERSION:-1.100.1}
+ZSDK=${COURIER_ZEPHYR_SDK:-1.0.1}
+if [ "${1:-}" = "--remove" ]; then
+    docker rm -f "$NAME" >/dev/null 2>&1 || true
+    exit 0
+fi
+WS=$(cd "${1:-$SDK_DIR/..}" && pwd)
+CORE=$(cd "${COURIER_CORE_DIR:-$SDK_DIR/../courier}" 2>/dev/null && pwd) || {
+    echo "The courier repository is not beside this one. Set COURIER_CORE_DIR." >&2
+    exit 2
+}
+[ -f "$CORE/crates/courier-zephyr/Cargo.toml" ] || {
+    echo "$CORE does not contain the Rust core (crates/courier-zephyr)." >&2
+    exit 2
+}
+[ -f "$WS/zephyr/VERSION" ] || {
+    echo "$WS is no west workspace: it has no zephyr/. Pass the path as the argument." >&2
+    exit 2
+}
+# The file /ready marks a complete setup.
+if docker exec "$NAME" test -f /ready 2>/dev/null; then
+    exit 0
+fi
+docker rm -f "$NAME" >/dev/null 2>&1 || true
+docker volume create "$CACHE" >/dev/null
+echo "Starting the container $NAME. The first start loads the toolchains and takes some minutes."
+# NET_ADMIN: one test takes the network address of the container away for a moment.
+docker run -d --init --name "$NAME" --memory "${COURIER_SDK_MEMORY:-3g}" --cap-add NET_ADMIN \
+    -v "$SDK_DIR":/courier-ws/courier-zephyr-sdk:ro -v "$CORE":/courier-ws/courier:ro \
+    -v "$WS":/zephyrproject:ro -v "$CACHE":/cache \
+    -e RUSTUP_HOME=/cache/rustup -e CARGO_HOME=/cache/cargo \
+    -e ZEPHYR_BASE=/zephyrproject/zephyr \
+    -e ZEPHYR_SDK_INSTALL_DIR=/cache/sdk/zephyr-sdk-"$ZSDK" \
+    "$IMAGE" sleep 86400 >/dev/null
+docker exec "$NAME" sh -c 'test -f /courier-ws/courier-zephyr-sdk/west.yml &&
+    test -d /courier-ws/courier/crates && test -f /zephyrproject/zephyr/VERSION' || {
+    echo "The container cannot read the directories. Docker shares only some directories with" >&2
+    echo "containers, on macOS usually the home directory. Move the workspace there." >&2
+    docker rm -f "$NAME" >/dev/null
+    exit 1
+}
+docker exec -e RUST="$RUST" -e ZSDK="$ZSDK" "$NAME" sh -c '
+    set -e
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+        curl ca-certificates xz-utils iproute2 qemu-system-arm >/dev/null
+    if [ ! -x /cache/cargo/bin/cargo ]; then
+        curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal \
+            --default-toolchain "$RUST" >/dev/null 2>&1
+    fi
+    /cache/cargo/bin/rustup -q target add thumbv8m.main-none-eabihf thumbv8m.main-none-eabi \
+        2>/dev/null
+    [ -x /cache/venv/bin/python ] || python3 -m venv /cache/venv
+    /cache/venv/bin/pip -q install -r /courier-ws/courier-zephyr-sdk/scripts/sim/requirements.txt
+    if [ ! -d /cache/sdk/zephyr-sdk-"$ZSDK"/gnu/arm-zephyr-eabi ]; then
+        mkdir -p /cache/sdk && cd /cache/sdk
+        A=$(uname -m)
+        U=https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v"$ZSDK"
+        curl -sSfL "$U/sha256.sum" -o sums
+        for F in zephyr-sdk-"$ZSDK"_linux-${A}_minimal.tar.xz \
+                 toolchain_gnu_linux-${A}_arm-zephyr-eabi.tar.xz; do
+            curl -sSfLO "$U/$F"
+            grep " $F\$" sums | sha256sum -c - >/dev/null
+        done
+        tar xf zephyr-sdk-"$ZSDK"_linux-${A}_minimal.tar.xz
+        mkdir -p zephyr-sdk-"$ZSDK"/gnu
+        tar xf toolchain_gnu_linux-${A}_arm-zephyr-eabi.tar.xz -C zephyr-sdk-"$ZSDK"/gnu
+        rm -f ./*.tar.xz
+    fi
+    touch /ready'

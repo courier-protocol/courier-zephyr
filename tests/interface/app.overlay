@@ -1,0 +1,2 @@
+#include "../../common/fake_hci.dtsi"
+#include "../../samples/common/native_sim_rram.dtsi"

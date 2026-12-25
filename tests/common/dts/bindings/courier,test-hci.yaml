@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+description: Bluetooth controller of the Courier tests (tests/common/fake_hci.c)
+
+compatible: "courier,test-hci"
+
+include: bt-hci.yaml
+
+properties:
+  bt-hci-name:
+    default: "test"
+  bt-hci-bus:
+    default: "virtual"

@@ -1,0 +1,4 @@
+# Virtual Bluetooth controllers for the simulation without hardware. Apache-2.0.
+bumble==0.0.236
+# Serial port for scripts/provision.py. BSD-3-Clause.
+pyserial==3.5

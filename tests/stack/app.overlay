@@ -1,0 +1,42 @@
+/* A flash simulator in RAM with lines of 16 bytes: the storage of the stack (9 sectors of 4 KB)
+ * and two small slots for images.
+ */
+/ {
+	chosen {
+		/* Only names the slot of the running image. QEMU loads the program itself. */
+		zephyr,code-partition = &slot0_partition;
+	};
+
+	courier_sim_flash: courier_sim_flash {
+		compatible = "zephyr,sim-flash";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		erase-value = <0xff>;
+
+		courier_flash: courier_flash@0 {
+			compatible = "soc-nv-flash";
+			erase-block-size = <4096>;
+			write-block-size = <16>;
+			reg = <0x0 0x21000>;
+
+			partitions {
+				compatible = "fixed-partitions";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				storage_partition: partition@0 {
+					label = "storage";
+					reg = <0x0 0x9000>;
+				};
+				slot0_partition: partition@9000 {
+					label = "image-0";
+					reg = <0x9000 0xc000>;
+				};
+				slot1_partition: partition@15000 {
+					label = "image-1";
+					reg = <0x15000 0xc000>;
+				};
+			};
+		};
+	};
+};

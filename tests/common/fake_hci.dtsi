@@ -1,0 +1,10 @@
+/ {
+	chosen {
+		zephyr,bt-hci = &courier_test_hci;
+	};
+
+	courier_test_hci: courier_test_hci {
+		compatible = "courier,test-hci";
+		status = "okay";
+	};
+};

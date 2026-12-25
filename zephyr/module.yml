@@ -1,0 +1,10 @@
+# Zephyr module description. West loads the module from the manifest. Without a manifest, pass
+# -DZEPHYR_EXTRA_MODULES=<path to this repository>.
+name: courier-zephyr-sdk
+build:
+  cmake: .
+  kconfig: Kconfig
+samples:
+  - samples
+tests:
+  - tests

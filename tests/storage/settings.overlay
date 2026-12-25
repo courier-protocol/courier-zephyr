@@ -1,0 +1,9 @@
+/* A partition for Courier alone. The settings subsystem keeps storage_partition. */
+&flash0 {
+	partitions {
+		courier_partition: partition@105000 {
+			label = "courier";
+			reg = <0x00105000 0x00009000>;
+		};
+	};
+};

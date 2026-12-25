@@ -1,0 +1,16 @@
+sample:
+  name: Courier hello
+  description: Sends a text to the server once per minute
+common:
+  tags:
+    - courier
+    - bluetooth
+  # The test against a server and a gateway is scripts/test-samples.sh.
+  build_only: true
+tests:
+  sample.courier.hello:
+    platform_allow:
+      - native_sim/native/64
+      - nrf54l15dk/nrf54l15/cpuapp
+    integration_platforms:
+      - native_sim/native/64

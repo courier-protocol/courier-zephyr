@@ -1,0 +1,16 @@
+sample:
+  name: Courier telemetry
+  description: Collects sensor values and sends them in batches
+common:
+  tags:
+    - courier
+    - bluetooth
+  # The test against a server and a gateway is scripts/test-samples.sh.
+  build_only: true
+tests:
+  sample.courier.telemetry:
+    platform_allow:
+      - native_sim/native/64
+      - nrf54l15dk/nrf54l15/cpuapp
+    integration_platforms:
+      - native_sim/native/64

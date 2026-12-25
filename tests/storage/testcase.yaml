@@ -1,0 +1,18 @@
+common:
+  tags: courier
+  platform_allow:
+    - native_sim
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+  timeout: 120
+tests:
+  courier.storage.rram: {}
+  courier.storage.nor:
+    extra_args:
+      - EXTRA_CONF_FILE=nor.conf
+      - DTC_OVERLAY_FILE=nor.overlay
+  courier.storage.settings:
+    extra_args:
+      - EXTRA_CONF_FILE=settings.conf
+      - EXTRA_DTC_OVERLAY_FILE=settings.overlay

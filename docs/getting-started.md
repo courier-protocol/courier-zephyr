@@ -1,6 +1,6 @@
 # Getting started
 
-After the [quick start](../README.md#quick-start-without-hardware) you know that
+After the [quick start](../README.md#quick-start) you know that
 your tools and the two repositories fit together. This page continues with a
 board and then with an application of your own.
 

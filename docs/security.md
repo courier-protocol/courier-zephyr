@@ -53,9 +53,8 @@ The tests run in the simulation `native_sim` and, for a Cortex-M33 processor, in
 the emulator QEMU.
 
 One device ran over real Bluetooth: a Thingy:53 (nRF5340) with the nRF Connect
-SDK 3.3.0. Messages, commands and a signed update worked. At this time the
-library and the Dovecave SDK were one repository. The divided code did not run on
-hardware.
+SDK 3.3.0. Messages, commands and a signed update worked, and the device sent the
+wake advertisement. The application of this test used the Dovecave SDK.
 
 These points were not tested:
 
@@ -71,6 +70,6 @@ These points were not tested:
 
 ## Report a vulnerability
 
-Do not write the details into a public issue. The project has not published an
-address for private reports yet. Ask the maintainers for one first, and do not
-mention the problem itself in this question.
+Do not write the details into a public issue. Follow the
+[security policy](https://github.com/courier-protocol/.github/blob/main/SECURITY.md). It explains
+how to send a private report.

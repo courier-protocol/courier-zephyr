@@ -1,14 +1,25 @@
-# Courier library for Zephyr
+<p align="center">
+  <img src=".github/assets/banner.png" alt="Courier for Zephyr" width="100%">
+</p>
 
-A device with Bluetooth alone cannot reach a server on the internet. This library
-is for devices with the operating system Zephyr. With it, a device gives its
-messages to any nearby Courier gateway, and the gateway carries them to the
-server.
+<p align="center">
+  <a href="docs/getting-started.md">Getting started</a>
+  · <a href="docs/concepts.md">Concepts</a>
+  · <a href="docs/api.md">API</a>
+  · <a href="samples">Samples</a>
+  · <a href="https://github.com/courier-protocol/courier">Protocol</a>
+</p>
 
-The gateway can belong to a stranger, so the device encrypts each message for
-its server. The gateway can also be absent, so the messages wait in the device
-until one comes. The device needs no IP stack and no pairing. In an application
-this is all:
+<p align="center">
+  <img src="https://img.shields.io/badge/license-Apache--2.0-00747a" alt="License: Apache-2.0">
+  <img src="https://img.shields.io/badge/status-alpha-b83219" alt="Status: alpha">
+  <img src="https://img.shields.io/badge/Zephyr-module-1f3148" alt="Zephyr module">
+</p>
+
+Courier for Zephyr is a library. It lets a Bluetooth device send messages to a
+server on the internet without an internet connection of its own. Any Courier
+gateway near the device carries the messages. The library encrypts each message
+for the server, and the gateway cannot read it.
 
 ```c
 #include <courier/client.h>
@@ -22,146 +33,107 @@ int main(void)
 }
 ```
 
-If you do not know Courier yet, read the
-[introduction](../courier/docs/introduction.md) and
-[the journey of a message](../courier/docs/journey.md) in the courier repository
-first. The links to it work if both repositories are in the same directory, as
-the quick start below needs it.
+> [!WARNING]
+> This library is alpha software. No independent expert examined its
+> cryptography. Do not use it to protect real data.
 
-## State
+## Features
 
-**Experimental.** The protocol and this implementation have no cryptographic
-review. Do not use them in a product.
+- **End-to-end encryption.** The device and the server make the keys with EDHOC.
+  OSCORE protects each message.
+- **Offline operation.** The device stores its messages until a gateway comes.
+- **No pairing and no IP stack.** The device uses only Bluetooth Low Energy.
+- **Messages in both directions.** The server can send commands and settings.
+- **Background discovery on iOS.** The device sends a wake advertisement while a
+  message waits.
 
-On 2026-12-25 the code of this library worked over real Bluetooth on one board, a Thingy:53
-(nRF5340) with the nRF Connect SDK 3.3.0. Messages, commands and a signed
-firmware update passed through a Raspberry Pi 3B to a public server. The library
-and the Dovecave SDK were one repository then. The divided code ran in simulation
-only. Nothing ran on an nRF54L15 yet: its images
-build, and the other tests run in simulation. All limits are in
-[Security and limits](docs/security.md).
+## Quick start
 
-## Requirements
+You do not need hardware for this procedure. You need Docker, Git and
+[west](https://docs.zephyrproject.org/latest/develop/west/install.html).
 
-- Docker, Git,
-  [west](https://docs.zephyrproject.org/latest/develop/west/install.html)
-- The [courier](https://codeberg.org/fschuette/courier) repository with its Rust
-  code (`crates/`), beside this repository
+1. Make a workspace and get the code.
 
-**Look for `courier/crates/courier-zephyr` before you start.** The library builds
-nothing without this directory. `west update` loads the courier
-repository beside this one. If you have the code in another place, set
-`COURIER_CORE_DIR` to its path.
+   ```
+   mkdir courier-ws && cd courier-ws
+   git clone https://github.com/courier-protocol/courier-zephyr
+   west init -l courier-zephyr
+   west update --narrow -o=--depth=1
+   ```
 
-## Quick start without hardware
+2. Start the sample `hello`.
 
-Create a directory for the workspace, for example `courier-ws`, and put your
-copies of both repositories into it:
+   ```
+   courier-zephyr/scripts/demo.sh hello
+   ```
 
-```
-courier-ws/
-  courier/               protocol core in Rust, server, gateway
-  courier-zephyr/        this repository
-```
-
-Load Zephyr, once:
+The script builds the sample for `native_sim`, the simulation of Zephyr. It
+starts a server and a gateway, and it connects them with virtual Bluetooth
+controllers. The first start took 8 minutes on a Mac with 2 CPUs for Docker. The
+output then contains these lines:
 
 ```
-cd courier-ws
-west init -l courier-zephyr
-west update --narrow -o=--depth=1
-```
-
-Run the sample `hello`:
-
-```
-courier-zephyr/scripts/demo.sh hello
-```
-
-The workspace must be in a directory that Docker shares with containers, on
-macOS usually the home directory. The script starts a container and builds the
-sample for `native_sim`, the simulation of Zephyr. Then it starts a server and a
-gateway and connects them with virtual Bluetooth controllers. At last it gives
-the device its keys and its server. The first run loads the toolchains. A run
-from nothing took 8 minutes on a Mac with 2 CPUs for Docker. Then the output
-contains:
-
-```
-  server| device d43b7acf5035055f
-  device| [00:00:00.340,000] <inf> courier: client connecting
   device| [00:00:00.720,000] <inf> hello: sending "hello 0"
-  device| [00:00:00.720,000] <inf> courier: client ready
   server| uplink from d43b7acf5035055f to /hello: hello 0
   device| [00:00:00.780,000] <inf> hello: hello 0: received by the server
 ```
 
-Ctrl-C ends the demo, but not the container. Its name is `courier-zephyr`, and it
-runs for at most 24 hours. The guides use it with `docker exec` to build and to
-test. `scripts/container.sh` starts it again. `scripts/container.sh --remove`
-removes it, and the loaded toolchains stay in a Docker volume.
+Press Ctrl-C to stop the demo. The container `courier-zephyr` continues to run
+for a maximum of 24 hours. To remove it, use
+`courier-zephyr/scripts/container.sh --remove`.
 
-If you have a west workspace with the same Zephyr revision, skip `west` and pass
-its path: `courier-zephyr/scripts/demo.sh hello <workspace>`.
+> [!NOTE]
+> Docker must have access to the workspace directory. On macOS, use a directory
+> in your home directory.
 
-The next step is a board. [First device](../courier/docs/first-device.md) in the
-courier repository goes with you through all steps: server, gateway, image and
-keys. After that, [Getting started](docs/getting-started.md) shows how to build
-an application of your own.
+To use a board, do the procedure in
+[First device](https://github.com/courier-protocol/courier/blob/main/docs/first-device.md).
 
 ## Samples
 
-The samples build on each other, so start with the first:
+| Sample | Function |
+|--------|----------|
+| [hello](samples/hello) | Connects to a server and sends a message |
+| [telemetry](samples/telemetry) | Collects sensor values and sends more than one value in a message |
+| [command](samples/command) | Receives a command and a setting from the server |
 
-| Sample | Shows |
-|--------|-------|
-| [hello](samples/hello) | Start, connection, a message with its result |
-| [telemetry](samples/telemetry) | Sensor values, several per message, collected without a gateway |
-| [command](samples/command) | Requests of the server: a command and a setting |
+## Supported boards
 
 | Board | State |
 |-------|-------|
-| `native_sim/native/64` | Built and tested end to end |
-| `nrf54l15dk/nrf54l15/cpuapp` | Built. Not run on hardware |
-| Thingy:53 (`thingy53/nrf5340/cpuapp`) | No configuration here. The sample `dovecave` of the Dovecave SDK has one. |
-
-## Firmware update and crash reports
-
-This library transports messages. It verifies a signed firmware update, but it
-does not install one, and it makes no crash reports. The
-[Dovecave SDK](../dovecave-zephyr-sdk/README.md) adds both, together with
-telemetry and configuration. It is open source too and uses this library.
-
-To build a device management of your own, read
-[Extending](docs/extending.md).
+| `native_sim/native/64` | Tests pass from end to end |
+| `thingy53/nrf5340/cpuapp` | Operates on hardware. The [Dovecave SDK](https://github.com/dovecave-io/dovecave-zephyr-sdk) has the configuration |
+| `nrf54l15dk/nrf54l15/cpuapp` | The build passes. No test on hardware |
 
 ## Documentation
 
-Read the guides in this order:
+| Document | Content |
+|----------|---------|
+| [Getting started](docs/getting-started.md) | Add the library to your application and your board |
+| [Concepts](docs/concepts.md) | States of the client and life of a message |
+| [Provisioning](docs/provisioning.md) | Identity and server of a device |
+| [API](docs/api.md) | Functions and options |
+| [Porting](docs/porting.md) | Requirements for boards and chips |
+| [Extending](docs/extending.md) | Build device management on top of the library |
+| [Testing](docs/testing.md) | Tests of this repository |
+| [Security and limits](docs/security.md) | Known limits and open points |
 
-1. [Getting started](docs/getting-started.md): own application, own board
-2. [Concepts](docs/concepts.md): states of the client, life of a message,
-   requests of the server
-3. [Provisioning](docs/provisioning.md): identity and server of a device
-4. [Security and limits](docs/security.md)
+## Related projects
 
-The other pages are references. They are short and expect that you know Zephyr.
-The [glossary](../courier/docs/glossary.md) explains their terms.
+| Project | Function |
+|---------|----------|
+| [courier](https://github.com/courier-protocol/courier) | Protocol specification, server and gateway in Rust |
+| [courier-mobile](https://github.com/courier-protocol/courier-mobile) | Gateway library for phone apps |
+| [courier-inspector](https://github.com/courier-protocol/courier-inspector) | Records and shows Courier traffic |
+| [dovecave-zephyr-sdk](https://github.com/dovecave-io/dovecave-zephyr-sdk) | Adds firmware updates, crash reports and measurements to this library |
 
-- [API](docs/api.md): functions and options
-- [Porting](docs/porting.md): requirements for boards and chips
-- [Extending](docs/extending.md): a service layer or a device management on top of the library
-- [Testing](docs/testing.md): the tests of this repository
+## Contribute
 
-## Repository
+Read the [contribution guide](https://github.com/courier-protocol/.github/blob/main/CONTRIBUTING.md) before you
+open a pull request. To report a vulnerability, follow the
+[security policy](https://github.com/courier-protocol/.github/blob/main/SECURITY.md). Do not open a public issue
+for a vulnerability.
 
-```
-include/courier/   client.h (start here), courier.h (complete interface),
-                   extension.h and firmware.h (for a library on top)
-src/               client, C glue, Bluetooth and storage ports, shell
-samples/           three samples
-tests/             tests of the module
-scripts/           demo, provisioning, builds, tests, ci.sh
-west.yml           pinned Zephyr revision
-```
+## License
 
-License: [Apache-2.0](LICENSE).
+This repository has the license [Apache-2.0](LICENSE).

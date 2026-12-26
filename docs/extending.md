@@ -46,7 +46,7 @@ Rules for a library:
 
 Firmware updates and crash reports need more than messages. Two headers give a
 library this access. An application does not use them. The
-[Dovecave SDK](../../dovecave-zephyr-sdk/README.md) is built on them and is an
+[Dovecave SDK](https://github.com/dovecave-io/dovecave-zephyr-sdk/blob/main/README.md) is built on them and is an
 example.
 
 ### Hooks and messages over a restart

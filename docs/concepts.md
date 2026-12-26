@@ -3,7 +3,7 @@
 This page explains what an application must know about Courier. It shows which
 states the client has and what happens to a message. Then it explains why a
 request of the server needs an age limit. The journey of a message through all parts is on
-[its own page](../../courier/docs/journey.md) in the courier repository.
+[its own page](https://github.com/courier-protocol/courier/blob/main/docs/journey.md) in the courier repository.
 
 ## Three parts
 
@@ -58,7 +58,7 @@ if the application says so. The sample [telemetry](../samples/telemetry), for
 example, selects 24 hours. The callback then gets `-ETIMEDOUT`. The device can
 hold 8 messages. If the queue is full, the send function returns `-ENOSPC`. No
 option increases these two limits. If gateways are rare, the application must
-[keep the values itself](../../courier/docs/limits.md#when-gateways-are-rare).
+[keep the values itself](https://github.com/courier-protocol/courier/blob/main/docs/limits.md#when-gateways-are-rare).
 
 A restart has one more effect. The messages survive it, and the device still
 delivers them. But the device does not store which callback belongs to a message.
@@ -104,4 +104,4 @@ of the library is 15 minutes, and the test server uses 60 seconds.
 Courier therefore suits measured values, settings and commands that can wait for
 minutes. It does not suit control loops.
 
-The protocol is in [`spec.md`](../../courier/spec.md) of the courier repository.
+The protocol is in [`spec.md`](https://github.com/courier-protocol/courier/blob/main/spec.md) of the courier repository.

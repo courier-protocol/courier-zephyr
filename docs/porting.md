@@ -29,7 +29,7 @@ lose a confirmed write if the power fails (zephyrproject-rtos/zephyr issue
 
 **Firmware update.** The library has no port for it. The requirements of the
 Dovecave SDK are in its
-[porting guide](../../dovecave-zephyr-sdk/docs/porting.md).
+[porting guide](https://github.com/dovecave-io/dovecave-zephyr-sdk/blob/main/docs/porting.md).
 
 **Stack.** `CONFIG_COURIER_THREAD_STACK_SIZE` was measured on a Cortex-M33 without
 FPU in QEMU. Measure on your board with `CONFIG_THREAD_ANALYZER`.

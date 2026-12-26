@@ -3,10 +3,10 @@
 State: 2026-12-25. Read this page before you connect a device that matters.
 
 The protocol protects a message on its way from the device to the server. The
-page [Security](../../courier/docs/security.md) of the courier repository
+page [Security](https://github.com/courier-protocol/courier/blob/main/docs/security.md) of the courier repository
 describes this part. This page is about the device itself: its keys and its
 memory. It starts with the limit that concerns
-everything. The [Dovecave SDK](../../dovecave-zephyr-sdk/docs/security.md) has a
+everything. The [Dovecave SDK](https://github.com/dovecave-io/dovecave-zephyr-sdk/blob/main/docs/security.md) has a
 page for crash reports and for the installation of an update.
 
 ## Not reviewed

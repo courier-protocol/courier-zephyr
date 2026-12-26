@@ -6,7 +6,7 @@ board and then with an application of your own.
 
 ## The first board
 
-Do the steps of [First device](../../courier/docs/first-device.md) in the courier
+Do the steps of [First device](https://github.com/courier-protocol/courier/blob/main/docs/first-device.md) in the courier
 repository. They bring the sample `hello` to a board, start a server and a
 gateway, and give the device its keys. The page also compares the boards. At the
 end, the server shows the message of your device. Then come back here.
@@ -44,7 +44,7 @@ Give the address of this repository to west in the manifest of the application:
 manifest:
   projects:
     - name: courier-zephyr
-      url: https://codeberg.org/fschuette/courier-zephyr
+      url: https://github.com/courier-protocol/courier-zephyr
       revision: <commit>
       import: true
 ```
@@ -129,7 +129,7 @@ Then create a `courier_partition` in the overlay.
 
 The third question is whether the memory is sufficient. The sample `hello` needs
 about 350 KB flash and 85 KB RAM on the nRF54L15.
-[Limits](../../courier/docs/limits.md#chips-and-memory) has the values of other
+[Limits](https://github.com/courier-protocol/courier/blob/main/docs/limits.md#chips-and-memory) has the values of other
 samples and the list of processors.
 
 To check the result, build and flash `hello` first. The console must show
@@ -140,7 +140,7 @@ provisioning, and this proves that the partition keeps its data.
 
 [Porting](porting.md) has all requirements in a short form, also for the firmware
 update. For a Thingy:53 the sample `dovecave` of the
-[Dovecave SDK](../../dovecave-zephyr-sdk/README.md) has a configuration that ran
+[Dovecave SDK](https://github.com/dovecave-io/dovecave-zephyr-sdk/blob/main/README.md) has a configuration that ran
 on this board.
 
 ## Problems

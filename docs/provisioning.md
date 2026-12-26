@@ -22,7 +22,7 @@ credential you give it.
 One day the server of a device can disappear, for example because its company
 ends. A device can get a new server in this case only if it received a secret code
 at its provisioning. The protocol calls this procedure the
-[local claim](../../courier/spec.md#87-local-claim). You cannot add the code
+[local claim](https://github.com/courier-protocol/courier/blob/main/spec.md#87-local-claim). You cannot add the code
 later, because a second provisioning does not replace the identity.
 
 The script below cannot create the code. If a device needs one, use the command
@@ -106,7 +106,7 @@ choice. Everybody with access to the debug port can read the keys.
 
 Therefore a device for the field needs a firmware without a shell and with a
 locked debug port. The field variant of the sample `fw_update` of the
-[Dovecave SDK](../../dovecave-zephyr-sdk/README.md) shows both. The lock was not
+[Dovecave SDK](https://github.com/dovecave-io/dovecave-zephyr-sdk/blob/main/README.md) shows both. The lock was not
 tested on hardware. The library has no lock for the
 provisioning commands alone and no function that sets a device back to its
 factory state.

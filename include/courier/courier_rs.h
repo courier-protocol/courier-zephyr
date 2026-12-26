@@ -44,7 +44,7 @@ extern "C" {
 #define COURIER_FATAL_PANIC  1
 #define COURIER_FATAL_RANDOM 2
 
-#define COURIER_ADV_SETS_MAX 8
+#define COURIER_ADV_SETS_MAX 9
 
 /* Storage area of the application records (courier_core::io::Area::App). */
 #define COURIER_AREA_APP 9

@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+The version is in the file `VERSION`. Below 1.0 each version can change the
+interfaces.
 
-First version. The code comes from the directory `zephyr/` of the courier
+## 0.1.0
+
+First release. Alpha software. Tested with Zephyr df244464c2b6 on `native_sim`. The
+images for the nRF54L15 DK build, but had no test on hardware.
+
+The code comes from the directory `zephyr/` of the courier
 repository and from the repository `courier-zephyr-sdk`.
 
 Added:
@@ -14,7 +20,8 @@ Added:
   update and the code that installs it
 - Samples `hello`, `telemetry`, `command`
 - `scripts/provision.py`, `scripts/demo.sh`, `scripts/ci.sh`
-- `west.yml` with the tested Zephyr revision
+- `west.yml` with the tested Zephyr revision and a released version of the core
+- `scripts/check-refs.sh` shows an outdated reference to the core
 
 Changed against `courier-zephyr-sdk`:
 

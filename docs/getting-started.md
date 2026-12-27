@@ -21,7 +21,7 @@ samples. For daily work, an installation on your computer is faster. You need:
 
 - west
 - a Zephyr SDK, tested with 1.0.1
-- Rust 1.88 or later, tested with 1.100.1
+- Rust 1.89 or later, tested with 1.100.1
 - libclang
 
 The device code is in Rust, so Rust also needs the target of the chip:
@@ -45,9 +45,12 @@ manifest:
   projects:
     - name: courier-zephyr
       url: https://github.com/courier-protocol/courier-zephyr
-      revision: <commit>
+      revision: v0.1.0
       import: true
 ```
+
+The page of each [release](https://github.com/courier-protocol/courier-zephyr/releases)
+gives the same entry with the commit hash.
 
 `import: true` also loads the Zephyr revision with which the library is tested. If
 the manifest has its own `zephyr` project, west uses that one.

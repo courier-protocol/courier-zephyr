@@ -1,20 +1,40 @@
 #!/bin/sh
-# All checks of this repository: the command for continuous integration. Needs Docker.
+# All checks of this repository. The workflow ci.yml calls the same script, one step per job.
+# Needs Docker.
 #
-#   scripts/ci.sh [west workspace]
+#   scripts/ci.sh [--steps "step..."] [west workspace]
+#
+#   refs      the references to other repositories are released versions
+#   twister   tests with a testcase.yaml, and builds of the samples for native_sim and nRF54L15
+#   module    the tests that Twister does not contain
+#   samples   the samples against the gateway and the server
+#   boards    nRF54L15 images with their sizes. Not in the default, Twister builds the same images
 #
 # It uses a container of its own (courier-zephyr-ci) and removes it at the end. The cache volume
-# stays. container.sh describes the arguments and the environment.
+# stays. container.sh describes the workspace and the environment.
 set -u
 D=$(cd "$(dirname "$0")" && pwd)
+steps="refs twister module samples"
+if [ "${1:-}" = --steps ]; then
+    steps=$2
+    shift 2
+fi
 export COURIER_CONTAINER=${COURIER_CONTAINER:-courier-zephyr-ci}
 S=/courier-ws/courier-zephyr/scripts
 trap '"$D/container.sh" --remove' EXIT
-"$D/container.sh" "$@" || exit 1
+run() { docker exec -e JOBS="${JOBS:-2}" "$COURIER_CONTAINER" "$S/$1" ${2:-}; }
 failed=0
-for step in test-module.sh test-samples.sh build-boards.sh; do
+for step in $steps; do
     echo "--- $step"
-    docker exec "$COURIER_CONTAINER" "$S/$step" || failed=1
+    if [ "$step" != refs ]; then "$D/container.sh" "$@" || exit 1; fi
+    case $step in
+    refs) "$D/check-refs.sh" ;;
+    twister) run test-twister.sh ;;
+    module) run test-module.sh "storage_shared extension power_cut stack" ;;
+    samples) run test-samples.sh ;;
+    boards) run build-boards.sh ;;
+    *) echo "unknown step $step" >&2; false ;;
+    esac || failed=1
 done
-[ $failed = 0 ] && echo "PASS all" || echo "FAIL"
+[ $failed = 0 ] && echo "PASS $steps" || echo "FAIL"
 exit $failed

@@ -117,6 +117,7 @@ To use a board, do the procedure in
 | [Extending](docs/extending.md) | Build device management on top of the library |
 | [Testing](docs/testing.md) | Tests of this repository |
 | [Security and limits](docs/security.md) | Known limits and open points |
+| [Changelog](CHANGELOG.md), [Release](RELEASING.md) | Changes of each version, procedure of a release |
 
 ## Related projects
 

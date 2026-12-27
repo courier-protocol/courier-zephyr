@@ -13,12 +13,14 @@
 #   COURIER_CONTAINER       name of the container, default courier-zephyr
 #   COURIER_MODULES         more repositories for /courier-ws, separated by spaces: a module on
 #                           top of this library uses it
-#   COURIER_CACHE           volume for toolchains and builds, default courier-cache
+#   COURIER_CACHE           volume for toolchains and builds, default courier-cache. An absolute
+#                           path uses a directory
+#   COURIER_MEMORY          limit for the memory, default 3g
 set -eu
 LIB_DIR=$(cd "$(dirname "$0")/.." && pwd)
 NAME=${COURIER_CONTAINER:-courier-zephyr}
 CACHE=${COURIER_CACHE:-courier-cache}
-IMAGE=${COURIER_ZEPHYR_IMAGE:-zephyrprojectrtos/ci-base:latest}
+IMAGE=${COURIER_ZEPHYR_IMAGE:-zephyrprojectrtos/ci-base:v0.30.0@sha256:1c72c27fcff9ebe955d72ee3872d196f15cafe19578e90cf3a99672240126334}
 RUST=${COURIER_RUST_VERSION:-1.100.1}
 ZSDK=${COURIER_ZEPHYR_SDK:-1.0.1}
 if [ "${1:-}" = "--remove" ]; then
@@ -43,7 +45,10 @@ if docker exec "$NAME" test -f /ready 2>/dev/null; then
     exit 0
 fi
 docker rm -f "$NAME" >/dev/null 2>&1 || true
-docker volume create "$CACHE" >/dev/null
+case $CACHE in
+/*) mkdir -p "$CACHE" ;;
+*) docker volume create "$CACHE" >/dev/null ;;
+esac
 echo "Starting the container $NAME. The first start loads the toolchains and takes some minutes."
 set --
 for m in ${COURIER_MODULES:-}; do

@@ -4,13 +4,24 @@
 scripts/ci.sh [west workspace]
 ```
 
-The script starts a container, runs all steps and removes the container. Single
+The script starts a container, runs all steps and removes the container. The
+workflow `ci` runs the same steps on GitHub, each one in its own job:
+
+| Step | Content |
+|------|---------|
+| `refs` | The references in `west.yml` are released versions |
+| `twister` | Tests with a `testcase.yaml` on `native_sim`, and builds of all samples for `native_sim` and the nRF54L15 DK |
+| `module` | The tests that Twister does not contain |
+| `samples` | The samples against the gateway and the server |
+
+`scripts/ci.sh --steps "refs twister"` runs only these steps. Single
 steps, in a running container of `container.sh`:
 
 ```
 docker exec courier-zephyr /courier-ws/courier-zephyr/scripts/test-module.sh [test...]
 docker exec courier-zephyr /courier-ws/courier-zephyr/scripts/test-samples.sh [scenario...]
 docker exec courier-zephyr /courier-ws/courier-zephyr/scripts/build-boards.sh
+docker exec courier-zephyr /courier-ws/courier-zephyr/scripts/test-twister.sh
 ```
 
 `JOBS` sets the number of parallel tests, default 2. The logs are in

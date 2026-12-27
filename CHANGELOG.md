@@ -27,6 +27,9 @@ Corrected:
 
 - `scripts/container.sh` works on Linux. Before, west in the container refused the
   workspace of another user.
+- `scripts/demo.sh` builds the server and the gateway on x86-64. Before, the linker
+  found the 32-bit libraries of the container.
+- The test `interface` accepts the wake advertisement.
 
 Changed against `courier-zephyr-sdk`:
 

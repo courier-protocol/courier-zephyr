@@ -178,6 +178,17 @@ ZTEST(interface, test_04_bind)
 	zassert_equal(status().active, 0);
 }
 
+/* While a message waits, the port sends the discovery and the wake advertisement in turn. The
+ * controller of the test shows only the current one.
+ */
+static void wait_for_discovery_adv(void)
+{
+	for (int i = 0; i < 300 && fake_adv.len != 31; i++) {
+		k_sleep(K_MSEC(10));
+	}
+	zassert_equal(fake_adv.len, 31, "no discovery advertisement in 3 s");
+}
+
 ZTEST(interface, test_05_advertisement)
 {
 	uint8_t eid[8], address[6];
@@ -188,7 +199,7 @@ ZTEST(interface, test_05_advertisement)
 	/* One field: length 27, type 0x21 (service data, 128-bit UUID), UUID, 10 bytes. The
 	 * flags field takes the other 3 bytes.
 	 */
-	zassert_equal(fake_adv.len, 31);
+	wait_for_discovery_adv();
 	zassert_mem_equal(fake_adv.data, ((const uint8_t[]){0x02, 0x01, 0x06, 0x1b, 0x21}), 5);
 	zassert_mem_equal(&fake_adv.data[5], profile_l, 16);
 	zassert_equal(fake_adv.data[21] >> 5, 1, "protocol version");
@@ -213,6 +224,7 @@ ZTEST(interface, test_05_advertisement)
 		changes += memcmp(address, fake_adv.address, 6) != 0;
 		memcpy(address, fake_adv.address, 6);
 		zassert_true(fake_adv.enabled);
+		wait_for_discovery_adv();
 		zassert_mem_equal(eid, &fake_adv.data[23], 8);
 	}
 	zassert_true(changes >= 95, "%u changes of the address in 24 h", changes);

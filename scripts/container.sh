@@ -55,12 +55,15 @@ for m in ${COURIER_MODULES:-}; do
     m=$(cd "$m" && pwd)
     set -- "$@" -v "$m:/courier-ws/$(basename "$m"):ro"
 done
+# Git refuses a repository of another user without safe.directory. west then cannot read the
+# manifest. On Linux the user in the container is not the owner of the workspace.
 # NET_ADMIN: one test takes the network address of the container away for a moment.
 docker run -d --init --name "$NAME" --memory "${COURIER_MEMORY:-3g}" --cap-add NET_ADMIN \
     -v "$LIB_DIR":/courier-ws/courier-zephyr:ro -v "$CORE":/courier-ws/courier:ro \
     -v "$WS":/zephyrproject:ro -v "$CACHE":/cache "$@" \
     -e RUSTUP_HOME=/cache/rustup -e CARGO_HOME=/cache/cargo \
     -e ZEPHYR_BASE=/zephyrproject/zephyr \
+    -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e "GIT_CONFIG_VALUE_0=*" \
     -e ZEPHYR_SDK_INSTALL_DIR=/cache/sdk/zephyr-sdk-"$ZSDK" \
     "$IMAGE" sleep 86400 >/dev/null
 docker exec "$NAME" sh -c 'test -f /courier-ws/courier-zephyr/west.yml &&

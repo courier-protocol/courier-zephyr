@@ -23,6 +23,11 @@ Added:
 - `west.yml` with the tested Zephyr revision and a released version of the core
 - `scripts/check-refs.sh` shows an outdated reference to the core
 
+Corrected:
+
+- `scripts/container.sh` works on Linux. Before, west in the container refused the
+  workspace of another user.
+
 Changed against `courier-zephyr-sdk`:
 
 - The name of the Zephyr module is `courier-zephyr`

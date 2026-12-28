@@ -24,5 +24,5 @@ manifest:
     # Protocol core in Rust. CMakeLists.txt looks for it beside this repository.
     - name: courier
       url: https://github.com/courier-protocol/courier
-      revision: ea6356b896d0f2875b708e5955dca245eef97503 # v0.1.0
+      revision: 053f6d39f465549d076d031a4554585aebf570d7
       path: courier

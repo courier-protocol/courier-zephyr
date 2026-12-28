@@ -88,7 +88,9 @@ def main():
     p.add_argument("--baud", type=int, default=115200)
     p.add_argument("--subject", required=True, help="name of the device, no spaces")
     p.add_argument("--server", help="name of the server")
-    p.add_argument("--server-credential", help="public credential of the server, hex or file")
+    p.add_argument("--server-credential", action="append",
+                   help="public credential of the server, hex or file, never a private key. Give it "
+                        "a second time for the public credential of the reserve key")
     p.add_argument("--out", help="prefix of the output files, default: the subject")
     p.add_argument("--timeout", type=float, default=20)
     o = p.parse_args()
@@ -97,7 +99,10 @@ def main():
     for name in (o.subject, o.server or "x"):
         if not SUBJECT.fullmatch(name) or any(c in name for c in "\"'\\"):
             p.error(f"invalid name: {name}")
-    cred_r = server_credential(o.server_credential) if o.server else None
+    creds = [server_credential(c) for c in o.server_credential or []]
+    if len(creds) > 2 or len(set(creds)) != len(creds):
+        p.error("--server-credential: at most two different credentials")
+    cred_r = " ".join(creds)
 
     shell = Shell(o.port, o.baud, o.timeout)
     m = shell.command(f"courier provision {o.subject}", LINE, r"provision: (-?\d+)",
@@ -119,7 +124,11 @@ def main():
 
     if o.server:
         m = shell.command(f"courier bind {o.server} {cred_r}", r"binding \d+ to ",
-                          r"bind: (-?\d+)", r"(cred_r is no hex)")
+                          r"bind: (-?\d+)", r"(cred_r is no hex)",
+                          r"(wrong parameter count)")
+        if m.group(0) == "wrong parameter count" and len(creds) == 2:
+            sys.exit("the firmware does not know the reserve key of the server. Build it again with "
+                     "this version of the module")
         if m.lastindex:
             sys.exit(f"the device refused the server: {m.group(1)}")
         print(f"The device has the server {o.server}.")

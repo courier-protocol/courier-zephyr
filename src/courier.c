@@ -371,21 +371,29 @@ struct bind_args {
 	const char *name;
 	const uint8_t *cred_r;
 	size_t cred_r_len;
+	const uint8_t *reserve;
+	size_t reserve_len;
 };
 
 static int do_bind(void *arg)
 {
 	const struct bind_args *a = arg;
 	uint8_t binding = 0;
-	int r = courier_rs_bind(now_ms(), (const uint8_t *)a->name, strlen(a->name), a->cred_r,
-				a->cred_r_len, 1, &binding);
+	int r = courier_rs_bind2(now_ms(), (const uint8_t *)a->name, strlen(a->name), a->cred_r,
+				 a->cred_r_len, a->reserve, a->reserve_len, 1, &binding);
 
 	return r == 0 ? binding : to_errno(r);
 }
 
 int courier_bind(const char *server_name, const uint8_t *cred_r, size_t cred_r_len)
 {
-	struct bind_args a = {server_name, cred_r, cred_r_len};
+	return courier_bind_with_reserve(server_name, cred_r, cred_r_len, NULL, 0);
+}
+
+int courier_bind_with_reserve(const char *server_name, const uint8_t *cred_r, size_t cred_r_len,
+			      const uint8_t *reserve, size_t reserve_len)
+{
+	struct bind_args a = {server_name, cred_r, cred_r_len, reserve, reserve_len};
 
 	if (server_name == NULL || cred_r == NULL) {
 		return -EINVAL;

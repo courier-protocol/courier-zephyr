@@ -216,6 +216,25 @@ int courier_credential_get(uint8_t *out, size_t cap);
  */
 int courier_bind(const char *server_name, const uint8_t *cred_r, size_t cred_r_len);
 
+/**
+ * Like courier_bind(), with a second credential that the device accepts from the server.
+ *
+ * The operator keeps the private key of this credential offline. If the first key is lost, the
+ * server changes to the second one, and the device connects again without a new provisioning.
+ *
+ * Limit: both credentials have equal rights, without an order and without a time limit. After a
+ * theft of the first key the reserve helps only a device that gets a new home record without the
+ * stolen credential before the thief reaches it (spec.md, Section 8.6).
+ *
+ * Both arguments are public credentials (CRED_R). A private key of the server never goes on a
+ * device.
+ *
+ * @param reserve      Second public credential, or NULL. It differs from cred_r.
+ * @param reserve_len  Its length, 0 with NULL.
+ */
+int courier_bind_with_reserve(const char *server_name, const uint8_t *cred_r, size_t cred_r_len,
+			      const uint8_t *reserve, size_t reserve_len);
+
 /** Opens the local claim window. Call it for the physical action of spec.md, Section 8.7. */
 int courier_claim_action(void);
 

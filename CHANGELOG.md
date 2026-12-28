@@ -11,6 +11,17 @@ Added:
   server lost its contexts. It needs a core with `T_401` as a setting.
 - `courier_recovery_after_401_set()`: the same at run time, for example with the
   reporting interval.
+- `courier_bind_with_reserve()`, and a second credential for `courier bind` and
+  `scripts/provision.py`: the device also accepts the reserve key of the server. It
+  needs a core with `courier_rs_bind2()`. Both keys have equal rights at the device
+  (Section 8.6 of the specification).
+
+Changed:
+
+- The default of `CONFIG_SHELL_CMD_BUFF_SIZE` is 1024 instead of 512, because
+  `courier bind` can have two credentials. The shell has two buffers of this size, so
+  it needs 1024 bytes more RAM. A product that does not set a second credential in the
+  shell can set 512.
 
 ## 0.1.0
 

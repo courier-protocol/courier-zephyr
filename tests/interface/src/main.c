@@ -174,6 +174,13 @@ ZTEST(interface, test_04_bind)
 	zassert_true(courier_bind(SERVER_NAME, bad, sizeof(bad)) < 0, "no point of the curve");
 	zassert_equal(status().bindings, 0);
 
+	zassert_true(courier_bind_with_reserve(SERVER_NAME, cred_r, sizeof(cred_r), cred_r,
+					       sizeof(cred_r)) < 0, "two equal credentials");
+	zassert_true(courier_bind_with_reserve(SERVER_NAME, cred_r, sizeof(cred_r), bad,
+					       sizeof(bad)) < 0, "a bad reserve");
+	zassert_true(courier_bind_with_reserve(SERVER_NAME, cred_r, sizeof(cred_r), NULL, 7) < 0,
+		     "a length without a reserve");
+	zassert_equal(status().bindings, 0);
 	zassert_equal(courier_bind(SERVER_NAME, cred_r, sizeof(cred_r)), 0, "binding 0");
 	zassert_equal(status().bindings, 1);
 	zassert_equal(status().active, 0);

@@ -26,6 +26,11 @@ from bumble.transport import open_transport
 PROFILE_L = UUID("c616955a-b6d2-418a-b730-52c9e8818982")
 TRANSFER = UUID("6618bec3-cc2b-4b70-a36a-a9809677fdec")
 SERVER_NAME = "iot.example.com"
+# Public credential of a second key of the server, from RFC 9529. Nobody uses it here. The device
+# gets it, so the shell takes a command with two credentials.
+RESERVE = ("a2026b6578616d706c652e65647508a101a501020241322001215820bbc34960526ea4d32e94"
+           "0cad2a234148ddc21791a12afbcbac93622046dd44f02258204519e257236b2a0ce2023f0931"
+           "f1f386ca7afda64fcde0108c224c51eabf6072")
 PROVISION = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "provision.py")
 # The gateway connects to a device once per minute (spec.md, Section 4.6).
 SESSION = 100
@@ -336,7 +341,7 @@ class System:
         p = await asyncio.create_subprocess_exec(
             sys.executable, PROVISION, "--port", re.search(r"/dev/\S+", line).group(0),
             "--subject", subject, "--server", SERVER_NAME, "--server-credential",
-            self.credential, cwd=self.dir, stdout=asyncio.subprocess.PIPE,
+            self.credential, "--server-credential", RESERVE, cwd=self.dir, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT)
         text = (await asyncio.wait_for(p.communicate(), 60))[0].decode()
         for x in text.splitlines():

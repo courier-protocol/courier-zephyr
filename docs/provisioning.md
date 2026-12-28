@@ -82,7 +82,7 @@ The script uses these commands. You can also type them:
 |---------|--------|
 | `courier provision <subject>` | Creates the identity and prints the line for the server |
 | `courier credential` | Prints the line again |
-| `courier bind <server name> <credential in hex>` | Sets the server |
+| `courier bind <server name> <credential in hex> [<second credential in hex>]` | Sets the server, and the reserve key that it can change to |
 | `courier status` | Shows identity, server and key exchange |
 | `courier send 0 <path> <text>` | Sends a text |
 

@@ -115,6 +115,10 @@ int courier_rs_identity_create(uint64_t now_ms, const uint8_t *subject, size_t s
 ssize_t courier_rs_credential(uint8_t *out, size_t cap);
 int courier_rs_bind(uint64_t now_ms, const uint8_t *name, size_t name_len, const uint8_t *cred_r,
 		    size_t cred_r_len, uint64_t version, uint8_t *binding_out);
+/* reserve: second credential that the device accepts, or NULL. */
+int courier_rs_bind2(uint64_t now_ms, const uint8_t *name, size_t name_len, const uint8_t *cred_r,
+		     size_t cred_r_len, const uint8_t *reserve, size_t reserve_len,
+		     uint64_t version, uint8_t *binding_out);
 int courier_rs_status(struct courier_rs_status *out);
 #ifdef CONFIG_COURIER_FW_UPDATE
 int courier_rs_fw_trial_result(uint8_t passed);

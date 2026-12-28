@@ -4,7 +4,7 @@
  *   courier status
  *   courier provision <subject> [claim]   the device creates its key, prints the registration
  *   courier credential                    prints the registration line again
- *   courier bind <server-name> <cred_r in hex>
+ *   courier bind <server-name> <cred_r in hex> [<second cred_r in hex>]
  *   courier send <binding> <path> <text>
  *
  * The registration line is "courier-registration:1:<CRED_I in hex>". It holds only
@@ -88,16 +88,16 @@ static int cmd_credential(const struct shell *sh, size_t argc, char **argv)
 
 static int cmd_bind(const struct shell *sh, size_t argc, char **argv)
 {
-	static uint8_t cred[COURIER_CRED_MAX];
+	static uint8_t cred[COURIER_CRED_MAX], reserve[COURIER_CRED_MAX];
 	size_t n = hex2bin(argv[2], strlen(argv[2]), cred, sizeof(cred));
+	size_t m = argc > 3 ? hex2bin(argv[3], strlen(argv[3]), reserve, sizeof(reserve)) : 0;
 	int r;
 
-	ARG_UNUSED(argc);
-	if (n == 0) {
+	if (n == 0 || (argc > 3 && m == 0)) {
 		shell_error(sh, "cred_r is no hex string of at most %d bytes", COURIER_CRED_MAX);
 		return -EINVAL;
 	}
-	r = courier_bind(argv[1], cred, n);
+	r = courier_bind_with_reserve(argv[1], cred, n, argc > 3 ? reserve : NULL, m);
 	if (r < 0) {
 		shell_error(sh, "bind: %d", r);
 		return r;
@@ -126,7 +126,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(courier_cmds,
 	SHELL_CMD_ARG(status, NULL, "state of the stack", cmd_status, 1, 0),
 	SHELL_CMD_ARG(provision, NULL, "<subject> [claim]: create the identity", cmd_provision, 2, 1),
 	SHELL_CMD_ARG(credential, NULL, "print the registration line", cmd_credential, 1, 0),
-	SHELL_CMD_ARG(bind, NULL, "<server-name> <cred_r hex>", cmd_bind, 3, 0),
+	SHELL_CMD_ARG(bind, NULL, "<server-name> <cred_r hex> [<second cred_r hex>]", cmd_bind, 3, 1),
 	SHELL_CMD_ARG(send, NULL, "<binding> <path> <text>", cmd_send, 4, 0),
 	SHELL_SUBCMD_SET_END);
 

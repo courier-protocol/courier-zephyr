@@ -162,6 +162,7 @@ static void run(void *a, void *b, void *c)
 	struct courier_rs_config config = {
 		.profile = IS_ENABLED(CONFIG_COURIER_PROFILE_S) ? 1 : 0,
 		.blob = IS_ENABLED(CONFIG_COURIER_BLOB) ? 1 : 0,
+		.recovery_after_401_h = CONFIG_COURIER_RECOVERY_AFTER_401_HOURS,
 	};
 
 	ARG_UNUSED(c);

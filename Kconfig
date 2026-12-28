@@ -122,6 +122,27 @@ config COURIER_PROFILE_S
 	  Profile S needs a 16-bit UUID of the Bluetooth SIG. The value is not
 	  assigned (spec.md, Section 10). Leave this off.
 
+config COURIER_RECOVERY_EARLY
+	bool
+	help
+	  A library for machines that no person carries selects this option. It
+	  changes the default of COURIER_RECOVERY_AFTER_401_HOURS to 4.
+
+config COURIER_RECOVERY_AFTER_401_HOURS
+	int "Hours without the server before the device makes a new context"
+	range 1 24
+	default 4 if COURIER_RECOVERY_EARLY
+	default 24
+	help
+	  T_401 of spec.md, Section 8.5. If the server lost its contexts, for
+	  example after a restore from a backup, it answers with an error, and
+	  the device waits this time before it starts a new handshake. A shorter
+	  time restores the connection earlier. During the handshake the device
+	  shows a constant identifier for at most 72 hours, and a gateway that
+	  is the only contact of the device can cause such a handshake with a
+	  forged error. Keep 24 for a device that a person carries. The device
+	  starts at most one such handshake per 24 hours, whatever the value is.
+
 config COURIER_BLOB
 	bool "Blob transfer (spec.md, Section 7)"
 

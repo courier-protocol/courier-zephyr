@@ -52,7 +52,9 @@ extern "C" {
 struct courier_rs_config {
 	uint8_t profile;
 	uint8_t blob;
-	uint8_t reserved[2];
+	/* Hours, 1 to 24. 0: 24. An older library ignores the value and uses 24. */
+	uint8_t recovery_after_401_h;
+	uint8_t reserved;
 	uint32_t control_interval_s;
 };
 

@@ -28,6 +28,7 @@ BUILD_ASSERT(sizeof(int) == 4);
 SIZE(courier_rs_config, 8);
 FIELD(courier_rs_config, profile, 0);
 FIELD(courier_rs_config, blob, 1);
+FIELD(courier_rs_config, recovery_after_401_h, 2);
 FIELD(courier_rs_config, control_interval_s, 4);
 
 SIZE(courier_rs_status, 12);

@@ -3,6 +3,13 @@
 The version is in the file `VERSION`. Below 1.0 each version can change the
 interfaces.
 
+## Unreleased
+
+Added:
+
+- `CONFIG_COURIER_RECOVERY_AFTER_401_HOURS`: time before a new handshake after the
+  server lost its contexts. It needs a core with `T_401` as a setting
+
 ## 0.1.0
 
 First release. Alpha software. Tested with Zephyr df244464c2b6 on `native_sim`. The

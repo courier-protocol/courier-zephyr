@@ -3,25 +3,40 @@
 The version is in the file `VERSION`. Below 1.0 each version can change the
 interfaces.
 
-## Unreleased
+## 0.2.0
+
+Alpha software. Tested with Zephyr df244464c2b6 on `native_sim`. The images for the
+nRF54L15 DK build, but had no test on hardware.
+
+This version needs the core of version 0.2.0. `west.yml` names it. An application of
+0.1.0 builds without a change. A device with this version works with a server and a
+gateway of 0.1.0.
 
 Added:
 
-- `CONFIG_COURIER_RECOVERY_AFTER_401_HOURS`: time before a new handshake after the
-  server lost its contexts. It needs a core with `T_401` as a setting.
-- `courier_recovery_after_401_set()`: the same at run time, for example with the
+- `CONFIG_COURIER_RECOVERY_AFTER_401_HOURS`, 1 to 24: hours without the server before the
+  device makes a new context after the server lost its contexts, for example after a
+  restore from a backup. The default is 24, as before. A shorter time restores the
+  connection earlier. During the new handshake the device shows a constant identifier, so
+  keep 24 for a device that a person carries. The value should not be below the
   reporting interval.
+- `courier_recovery_after_401_set()`: the same at run time, for example with the
+  reporting interval. The device does not keep the value over a restart.
 - `courier_bind_with_reserve()`, and a second credential for `courier bind` and
-  `scripts/provision.py`: the device also accepts the reserve key of the server. It
-  needs a core with `courier_rs_bind2()`. Both keys have equal rights at the device
-  (Section 8.6 of the specification).
+  `scripts/provision.py`: the device also accepts the reserve key of the server. Both
+  keys have equal rights at the device (Section 8.6 of the specification).
 
 Changed:
 
-- The default of `CONFIG_SHELL_CMD_BUFF_SIZE` is 1024 instead of 512, because
-  `courier bind` can have two credentials. The shell has two buffers of this size, so
-  it needs 1024 bytes more RAM. A product that does not set a second credential in the
-  shell can set 512.
+- The shell needs 1024 bytes more RAM. The default of `CONFIG_SHELL_CMD_BUFF_SIZE` is 1024
+  instead of 512, because `courier bind` can have two credentials, and the shell has two
+  buffers of this size. A product that does not set a second credential in the shell
+  can set 512.
+
+Corrected in the core:
+
+- After a recovery, messages under the lost context filled the queue of the device. The
+  device now ends them, and the application gets the result `-ETIMEDOUT`.
 
 ## 0.1.0
 

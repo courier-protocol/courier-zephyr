@@ -8,7 +8,9 @@ interfaces.
 Added:
 
 - `CONFIG_COURIER_RECOVERY_AFTER_401_HOURS`: time before a new handshake after the
-  server lost its contexts. It needs a core with `T_401` as a setting
+  server lost its contexts. It needs a core with `T_401` as a setting.
+- `courier_recovery_after_401_set()`: the same at run time, for example with the
+  reporting interval.
 
 ## 0.1.0
 

@@ -140,8 +140,10 @@ config COURIER_RECOVERY_AFTER_401_HOURS
 	  time restores the connection earlier. During the handshake the device
 	  shows a constant identifier for at most 72 hours, and a gateway that
 	  is the only contact of the device can cause such a handshake with a
-	  forged error. Keep 24 for a device that a person carries. The device
-	  starts at most one such handshake per 24 hours, whatever the value is.
+	  forged error. The value should not be below the time in which the
+	  device expects a response of the server. Keep 24 for a device that a
+	  person carries. The device starts at most one such handshake per
+	  24 hours, whatever the value is.
 
 config COURIER_BLOB
 	bool "Blob transfer (spec.md, Section 7)"

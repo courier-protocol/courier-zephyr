@@ -104,6 +104,7 @@ ZTEST(interface, test_01_before_the_start)
 	zassert_equal(courier_credential_get(buf, sizeof(buf)), -EAGAIN);
 	zassert_equal(courier_bind(SERVER_NAME, cred_r, sizeof(cred_r)), -EAGAIN);
 	zassert_equal(courier_claim_action(), -EAGAIN);
+	zassert_equal(courier_recovery_after_401_set(4), -EAGAIN);
 	zassert_equal(courier_data_load(1, buf, sizeof(buf)), -EAGAIN);
 	/* The Bluetooth host is not ready. A later start succeeds. */
 	zassert_equal(courier_start(&callbacks, &user), -EAGAIN);
@@ -297,6 +298,9 @@ ZTEST(interface, test_07_data_records)
 	zassert_ok(courier_data_store(COURIER_DATA_ID_MAX, in, 1));
 	zassert_equal(courier_data_store(COURIER_DATA_ID_MAX + 1, in, 1), -EINVAL);
 	zassert_equal(courier_data_load(1, NULL, 1), -EINVAL);
+	zassert_equal(courier_recovery_after_401_set(0), -EINVAL);
+	zassert_equal(courier_recovery_after_401_set(25), -EINVAL);
+	zassert_ok(courier_recovery_after_401_set(24));
 }
 
 /* Connects and enables notifications. Returns the handle of the characteristic value. */

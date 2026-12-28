@@ -465,6 +465,16 @@ int courier_claim_action(void)
 	return 0;
 }
 
+static int do_recovery_after_401(void *arg)
+{
+	return to_errno(courier_rs_set_recovery_after_401(*(const uint8_t *)arg));
+}
+
+int courier_recovery_after_401_set(uint8_t hours)
+{
+	return courier_internal_call(do_recovery_after_401, &hours);
+}
+
 /* --- Extensions ------------------------------------------------------------------------------ */
 
 #ifdef CONFIG_COURIER_EXTENSION

@@ -99,6 +99,8 @@ struct courier_rs_response {
 uint32_t courier_rs_abi_version(void);
 size_t courier_rs_instance_size(void);
 int courier_rs_init(const struct courier_rs_config *config);
+/* 1 to 24 hours. Counts until the next start. */
+int courier_rs_set_recovery_after_401(uint8_t hours);
 int courier_rs_event(uint64_t now_ms, uint8_t kind, uint16_t att_mtu, const uint8_t *data,
 		     size_t len);
 int courier_rs_next_deadline(uint64_t *out_ms);

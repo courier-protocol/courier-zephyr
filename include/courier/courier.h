@@ -219,6 +219,21 @@ int courier_bind(const char *server_name, const uint8_t *cred_r, size_t cred_r_l
 /** Opens the local claim window. Call it for the physical action of spec.md, Section 8.7. */
 int courier_claim_action(void);
 
+/**
+ * Sets the time without a verified response of the server after which its answer "unknown context"
+ * starts a new handshake (T_401 of spec.md, Section 8.5). Call it after each start: the device does
+ * not keep the value. Without the call CONFIG_COURIER_RECOVERY_AFTER_401_HOURS counts.
+ *
+ * The value should not be below the time in which the device expects a response, for example its
+ * reporting interval. See Section 8.8 for the reason.
+ *
+ * @param hours  1 to 24
+ *
+ * @retval -EINVAL  other value
+ * @retval -EAGAIN  before courier_start()
+ */
+int courier_recovery_after_401_set(uint8_t hours);
+
 /** @} */
 
 /**

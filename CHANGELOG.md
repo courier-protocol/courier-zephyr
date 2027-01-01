@@ -3,6 +3,16 @@
 The version is in the file `VERSION`. Below 1.0 each version can change the
 interfaces.
 
+## Not released
+
+Needs the core with version 3 of the C interface (`courier_rs_abi_version()`).
+
+Added:
+
+- `CONFIG_COURIER_ADV_INTERVAL_IDLE_US`: advertising interval without queued messages. The
+  default is 1285 ms, as before. With a shorter interval a request of the server arrives
+  earlier, and the radio needs more energy.
+
 ## 0.2.0
 
 Alpha software. Tested with Zephyr df244464c2b6 on `native_sim`. The images for the

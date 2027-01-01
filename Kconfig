@@ -122,6 +122,25 @@ config COURIER_PROFILE_S
 	  Profile S needs a 16-bit UUID of the Bluetooth SIG. The value is not
 	  assigned (spec.md, Section 10). Leave this off.
 
+config COURIER_ADV_INTERVAL_IDLE_US
+	int "Advertising interval without queued messages, in microseconds"
+	range 100000 10240000
+	default 1285000
+	help
+	  Time between two advertisements while no message waits in the device
+	  (spec.md, Section 4.1). A gateway can only bring a request after it
+	  heard the device. A shorter time brings a request earlier, for example
+	  417500 for 417.5 ms.
+
+	  Battery: the radio sends once per interval, day and night. With 417500
+	  it sends three times as often as with the default. The consumption was
+	  not measured. Measure it before you select a shorter time for a device
+	  with a battery.
+
+	  While a message waits, the device uses the shorter one of this time
+	  and 152.5 ms, 417.5 ms after one minute, or 1022.5 ms after ten
+	  minutes. The port rounds down to a multiple of 625 microseconds.
+
 config COURIER_RECOVERY_EARLY
 	bool
 	help

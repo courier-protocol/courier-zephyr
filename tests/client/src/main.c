@@ -28,10 +28,13 @@ int courier_port_ble_init(void)
 {
 	return 0;
 }
+static uint32_t interval_us;
+
 int courier_port_ble_advertise(const struct courier_adv_set *sets, size_t count)
 {
-	ARG_UNUSED(sets);
-	ARG_UNUSED(count);
+	if (count > 0) {
+		interval_us = sets[0].interval_us;
+	}
 	return 0;
 }
 int courier_port_ble_rotate_address(void)
@@ -122,6 +125,10 @@ ZTEST(client, test_2_provisioned)
 	zassert_equal(courier_client_state(), COURIER_CLIENT_CONNECTING);
 	zassert_equal(seen_count, 2);
 	zassert_equal(observed, 2);
+	/* The first message of the key exchange waits. The interval of the configuration is below the
+	 * 152.5 ms for this state, so it counts here too.
+	 */
+	zassert_equal(interval_us, CONFIG_COURIER_ADV_INTERVAL_IDLE_US);
 }
 
 ZTEST(client, test_3_messages)

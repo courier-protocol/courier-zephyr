@@ -18,7 +18,7 @@
 extern "C" {
 #endif
 
-#define COURIER_RS_ABI_VERSION 2U
+#define COURIER_RS_ABI_VERSION 3U
 
 /* Return values of the courier_rs_* functions. */
 #define COURIER_RS_E_INVALID    (-1)
@@ -56,6 +56,8 @@ struct courier_rs_config {
 	uint8_t recovery_after_401_h;
 	uint8_t reserved;
 	uint32_t control_interval_s;
+	/* 100000 to 10240000. 0: 1285000. */
+	uint32_t adv_interval_idle_us;
 };
 
 struct courier_rs_status {

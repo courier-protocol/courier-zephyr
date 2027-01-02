@@ -3,9 +3,15 @@
 The version is in the file `VERSION`. Below 1.0 each version can change the
 interfaces.
 
-## Not released
+## 0.3.0
 
-Needs the core with version 3 of the C interface (`courier_rs_abi_version()`).
+Alpha software. Tested with Zephyr df244464c2b6 on `native_sim`, and on 2 January 2027
+with one Thingy:53 over real Bluetooth. The images for the nRF54L15 DK build, but had no
+test on hardware.
+
+This version needs the core of version 0.3.0. `west.yml` names it. It has version 3 of the
+C interface (`courier_rs_abi_version()`). An application of 0.2.0 builds without a change.
+A device with this version works with a server and a gateway of 0.1.0 and 0.2.0.
 
 Added:
 

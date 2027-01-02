@@ -12,7 +12,7 @@ The order of the repositories is: `courier`, then `courier-zephyr` and
    write the commit hash of the new version and its tag behind it:
 
    ```yaml
-      revision: <commit hash> # v0.2.0
+      revision: <commit hash> # v0.3.0
    ```
 
 2. Set the version in `VERSION`, and write the section of the version in
@@ -29,8 +29,8 @@ The order of the repositories is: `courier`, then `courier-zephyr` and
 6. Push the tag.
 
    ```
-   git tag -a v0.2.0 -m "Courier library for Zephyr 0.2.0"
-   git push <remote> v0.2.0
+   git tag -a v0.3.0 -m "Courier library for Zephyr 0.3.0"
+   git push <remote> v0.3.0
    ```
 
    The workflow `release` runs all checks on the tag, attests the files and makes
@@ -39,8 +39,8 @@ The order of the repositories is: `courier`, then `courier-zephyr` and
    attestation. Then publish the draft.
 
    ```
-   scripts/release.sh verify v0.2.0
-   gh release edit v0.2.0 --draft=false
+   scripts/release.sh verify v0.3.0
+   gh release edit v0.3.0 --draft=false
    ```
 
 GitHub does not permit a change of a published release or of its tag. To correct

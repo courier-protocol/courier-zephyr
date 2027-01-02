@@ -163,6 +163,7 @@ static void run(void *a, void *b, void *c)
 		.profile = IS_ENABLED(CONFIG_COURIER_PROFILE_S) ? 1 : 0,
 		.blob = IS_ENABLED(CONFIG_COURIER_BLOB) ? 1 : 0,
 		.recovery_after_401_h = CONFIG_COURIER_RECOVERY_AFTER_401_HOURS,
+		.adv_interval_idle_us = CONFIG_COURIER_ADV_INTERVAL_IDLE_US,
 	};
 
 	ARG_UNUSED(c);

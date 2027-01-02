@@ -94,4 +94,5 @@ an application. [Extending](extending.md) describes them.
 | `CONFIG_COURIER_SHELL` | y with shell | Commands `courier ...` |
 | `CONFIG_COURIER_EXTENSION` | n | `extension.h`. A library on top selects it. |
 | `CONFIG_COURIER_FW_UPDATE` | n | Verification of firmware updates, `firmware.h`. A library on top selects it. |
+| `CONFIG_COURIER_ADV_INTERVAL_IDLE_US` | 1285000 | Time between two advertisements without a queued message. A shorter time brings a request earlier and needs more energy. |
 | `CONFIG_COURIER_THREAD_STACK_SIZE` | 28672, 32768 with update | Measured in QEMU, see `Kconfig` |
